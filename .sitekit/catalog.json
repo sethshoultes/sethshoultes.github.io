@@ -218,7 +218,7 @@
       "assets": [],
       "settings": {},
       "readme": "plugins/agent-files/README.md",
-      "hash": "a393ba62c3f4a50bad8703468512018e4c7e5706d15c0eba171832e0ef692f18",
+      "hash": "5e5fa27d298951b198c7ade34dc265a1ef86a5d390bab9429fa4c67f85d1c92e",
       "used_by": {
         "fartranker": {
           "version": "0.2.0",
