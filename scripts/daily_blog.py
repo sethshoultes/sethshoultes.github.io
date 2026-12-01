@@ -5,7 +5,7 @@ One-shot pipeline:
   1. Pick first ready idea from data/post-ideas.md, OR generate one from recent commits when empty.
   2. Pick voice (rotation: prefer voices not used in last len(voices)-1 days).
   3. Draft post with `claude -p` (the signed-in Claude subscription) using the voice persona as system prompt + brief + last 3 posts as tone reference.
-  4. Generate industrial-minimalist image prompt and image via OpenAI DALL-E.
+  4. Generate industrial-minimalist image prompt and image via OpenRouter.
   5. Validate. On fail, write failure report and exit 1.
   6. On pass: stage, commit, push. Mark idea consumed. Update voice rotation.
 
@@ -13,7 +13,7 @@ No Anthropic API key is used anywhere: every word is written by `claude -p`, whi
 Claude CLI signed in on this Mac. Run from launchd by scripts/daily-blog-run.sh.
 
 ENV required:
-  OPENAI_API_KEY (featured image only). Standard library only: no pip packages.
+  OPENROUTER_API_KEY (featured image only). Standard library only: no pip packages.
 ENV optional:
   REPO_ROOT (default: cwd)
   DRY_RUN=1 (write files but skip git commit/push)
@@ -60,7 +60,7 @@ CLAUDE_TIMEOUT_S = 600
 BRAND_RULES = Path(os.environ.get(
     "BRAND_RULES", str(Path.home() / "projects" / "herdos" / "docs" / "brand" / "write-for-a-human.md")))
 SITE_STRATEGY = REPO_ROOT / "llms.txt"  # who Seth helps, the plans and prices, the key pages
-IMAGE_MODEL = "gpt-image-2"  # gpt-image-1 now answers "model does not exist"
+IMAGE_MODEL = "google/gemini-nano-banana-2.1"  # through OpenRouter (#347: OpenAI's credit ran out)
 
 # The fixed style suffix that gives every featured image the same pen-and-ink
 # editorial illustration look — established in skills-as-sops, whats-on-the-desk,
@@ -263,8 +263,8 @@ def post_json(url: str, key: str, payload: dict, timeout: int) -> dict:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read())
     except urllib.error.HTTPError as e:
-        # The status alone hides the cause: OpenAI sends 429 both for a rate limit and for an
-        # empty credit balance. The error code in the body says which (#347).
+        # The status alone hides the cause: a 429 can be a rate limit or an empty credit
+        # balance. The error code in the body says which (#347).
         try:
             err = json.loads(e.read()).get("error") or {}
         except (ValueError, AttributeError):
@@ -489,11 +489,16 @@ def generate_image_prompt(idea: dict, post_text: str) -> str:
 
 
 def generate_image(prompt: str, out_path: Path) -> None:
+    """One 3:2 featured image (the old 1536x1024) through OpenRouter's chat endpoint, which returns it as a data URL."""
     result = post_json(
-        "https://api.openai.com/v1/images/generations", os.environ["OPENAI_API_KEY"],
-        {"model": IMAGE_MODEL, "prompt": prompt, "size": "1536x1024", "quality": "high", "n": 1},
+        "https://openrouter.ai/api/v1/chat/completions", os.environ["OPENROUTER_API_KEY"],
+        {"model": IMAGE_MODEL, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "3:2"},
+         "messages": [{"role": "user", "content": prompt}]},
         timeout=300)
-    out_path.write_bytes(base64.b64decode(result["data"][0]["b64_json"]))
+    images = (result.get("choices") or [{}])[0].get("message", {}).get("images") or []
+    if not images:
+        raise RuntimeError(f"no image in the reply: {json.dumps(result)[:300]}")
+    out_path.write_bytes(base64.b64decode(images[0]["image_url"]["url"].split(",", 1)[1]))
 
 
 # ----- failure reporting --------------------------------------------------------
