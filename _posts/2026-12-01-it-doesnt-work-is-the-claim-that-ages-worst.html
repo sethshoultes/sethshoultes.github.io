@@ -1,0 +1,44 @@
+---
+title: "\"It Doesn't Work\" Is the Line in My Notes That Ages Worst"
+subtitle: "When you write that a vendor can't do something, you're really describing the search you ran, and that line will steer every decision after it until someone finds the path you missed."
+date: 2026-12-01
+related:
+  - slug: the-404-was-the-wrong-identity
+    note: "Another case of a 'doesn't exist' that described how I asked, not what was there. GitHub said the repo was missing because I was asking as the wrong account."
+  - slug: the-static-asset-ate-the-function
+    note: "Another time a path looked empty from where I stood. The 404 was real, but it came from a route I wasn't watching, not from the function I thought I was calling."
+  - slug: merged-is-not-live
+    note: "Same family of trap. A short word like 'merged' or 'doesn't work' stands in for a check, and nobody looks at what the check actually covered."
+---
+
+<picture><source srcset="/blog/images/it-doesnt-work-is-the-claim-that-ages-worst-featured.webp" type="image/webp"><img src="/blog/images/it-doesnt-work-is-the-claim-that-ages-worst-featured.png" alt="A heavy panelled front door with a brass knocker and a ring of keys left hanging in its lock, while a few feet along the same wall a small, plain side door stands slightly ajar with a wedge of light spilling across the floorboards toward a notebook dropped open on the doormat" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>This year I had to correct two lines in my notes, months apart, about two different vendors. Both corrections were the same mistake. Everything else in those notes held up. The only line that failed in each was the one that said "you can't do that here." And that was the line that decided what I tried next.</p>
+
+<p>The first was Veo 3, Google's video model. My note said reference images don't work on the Gemini API tier. A reference image is a picture you give the model so it keeps a character or a product looking the same from shot to shot. I wanted that badly, the note said no, so I stopped asking. On April 26th I corrected it. Reference images do work on that tier. They come with hard constraints, and the request has to be shaped in a way that Google's own docs page gets wrong. Finding the constraints cost me about $25 in failed renders.</p>
+
+<p>The second was HeyGen, the avatar video service. My note said their OAuth was partnership-gated and not self-serve. OAuth is the "sign in and allow access" flow, the one where you click a button rather than paste a secret key. "Partnership-gated" meant I'd have to call sales. On May 5th I corrected that one too. HeyGen's MCP server, which is the connector an AI assistant uses to call their tools, offers a self-serve OAuth flow. It bills the web plan I'd already paid for. The REST calls I'd been making with an API key pull from a separate pool of credits, and that pool was empty. So I hadn't hit a wall at all. I'd been knocking on the wrong door.</p>
+
+<p>Both mistakes had the same shape. I reached my conclusion by trying the documented path: the request shape on the docs page, or the REST endpoint every tutorial shows you. When that path failed, I wrote down that the capability didn't exist. But in both cases there was a path right next to it that I hadn't tried, or hadn't known to try.</p>
+
+<h2>Why the "no" lines never get fixed</h2>
+
+<p>The part that bugs me is how long these lines live. A positive claim in your notes gets tested all the time. If I write "Veo takes a 16:9 aspect ratio" and I'm wrong, I learn it the next time I render something, because I'm actually using that fact. Positive claims correct themselves just by being used.</p>
+
+<p>A negative claim works the opposite way. "Reference images don't work here" means I never send one again, so nothing ever tests it. It sits there looking exactly as solid as the lines around it, and it quietly decides which tools I pick, what I quote a client, and which workaround I build. It's also the only kind of claim in the notes that switches off its own testing.</p>
+
+<p>If you've ever searched a codebase for something, gotten zero results and decided it isn't there, you know this feeling. An empty search tells you something about the search. Maybe you typed the name wrong, or looked in the wrong folder. A vendor's docs work the same way. If the docs page doesn't show a capability, that tells you about the docs page. And if your request fails, that tells you about your request.</p>
+
+<h2>How I write the "no" now</h2>
+
+<p>I still write negative claims. They're useful, and $25 in failed renders is worth writing down so I don't spend it twice. What changed is how I write them. A bare "doesn't work" isn't allowed anymore. The line has to say what I actually tried.</p>
+
+<p>So instead of "OAuth isn't self-serve," it reads more like: "Via REST with an API key, as of this date, per this docs page, no self-serve OAuth found. Didn't check the MCP server." The second version is longer and a bit uglier. But it tells whoever reads it next, which is usually me, where the edges of the search were. It names the door I knocked on, so the next person can see which doors I didn't.</p>
+
+<p>The other half is a habit. Before a "can't" blocks a real decision, I re-test it. I don't re-read it, I re-test it. If it's going to cost me a week of workaround, it's worth a fresh try that afternoon, including a look at whatever sits next to the documented path.</p>
+
+<p>Here's the one thing I'd pass on: when you write that something can't be done, write down how you looked, because the next person will read your "can't" as a fact.</p>
+
+<hr>
+
+<p class="post-bio"><em>Carl Sagan liked to say that absence of evidence is not evidence of absence. He was talking about the universe, but it holds up just as well for a vendor's docs page.</em></p>
