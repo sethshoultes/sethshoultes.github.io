@@ -13,9 +13,12 @@
 # Install or update, from a checkout of main:
 #   install -d ~/.local/share/sethshoultes-site
 #   install -m 0755 ops/run-from-main.sh ~/.local/share/sethshoultes-site/run-from-main.sh
-#   cp ops/com.sethshoultes.daily-blog.plist ops/com.sethshoultes.seth-li-share.plist ~/Library/LaunchAgents/
-#   for j in daily-blog seth-li-share; do launchctl bootout gui/$(id -u)/com.sethshoultes.$j 2>/dev/null
-#     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sethshoultes.$j.plist; done
+#   cp ops/com.sethshoultes.seth-li-share.plist ~/Library/LaunchAgents/
+#   launchctl bootout gui/$(id -u)/com.sethshoultes.seth-li-share 2>/dev/null
+#   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sethshoultes.seth-li-share.plist
+# The daily blog is not installed from here any more: herdos's com.sethshoultes.herdos-daily-blog runs
+# `run-from-main.sh daily-blog ops/daily-blog-run.sh` as a verified watcher, so its Higgsfield request reaches the
+# browser pane (herdos#4480, ops/launchd/ in sethshoultes/herdos).
 #
 # The whole body is one { ... } block so bash reads it all before running any of it (caseproofagent/opal#72).
 {

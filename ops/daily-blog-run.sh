@@ -1,9 +1,10 @@
 #!/bin/bash
 # sethshoultes.github.io#135: the twice-weekly blog post, run from launchd on Seth's Mac.
 # launchd runs this Tue and Fri at 07:00 local (= 09:00 ET, the old Actions slot;
-# ops/com.sethshoultes.daily-blog.plist). Every word is written by `claude -p` on the signed-in
-# Claude subscription: no Anthropic API key anywhere. Only the featured image needs a key
-# (OPENAI_API_KEY first, OPENROUTER_API_KEY when OpenAI fails, #347; both from ~/.config/dev-secrets/secrets.env), and RESEND_API_KEY for the failure email.
+# herdos's com.sethshoultes.herdos-daily-blog, herdos#4480). Every word is written by `claude -p` on the signed-in
+# Claude subscription: no Anthropic API key anywhere. The featured image is Higgsfield in the browser first (no key:
+# herdos's verified request to the swu-browser pane), then OPENAI_API_KEY, then OPENROUTER_API_KEY (#347, #349; both
+# from ~/.config/dev-secrets/secrets.env), and RESEND_API_KEY for the failure email.
 # The idea source is the local ~/brain clone (post-warehouse), not a token.
 #
 # ops/run-from-main.sh runs it from a fresh worktree of origin/main (it never touches a pane's checkout,
