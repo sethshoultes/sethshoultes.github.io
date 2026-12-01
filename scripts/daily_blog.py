@@ -34,6 +34,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import urllib.error
 import urllib.request
 
 REPO_ROOT = Path(os.environ.get("REPO_ROOT", ".")).resolve()
@@ -258,8 +259,18 @@ def post_json(url: str, key: str, payload: dict, timeout: int) -> dict:
         url, data=json.dumps(payload).encode(), method="POST",
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
                  "User-Agent": "sethshoultes-daily-blog/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        # The status alone hides the cause: OpenAI sends 429 both for a rate limit and for an
+        # empty credit balance. The error code in the body says which (#347).
+        try:
+            err = json.loads(e.read()).get("error") or {}
+        except (ValueError, AttributeError):
+            err = {}
+        raise RuntimeError(f"HTTP {e.code} {err.get('code') or err.get('type') or e.reason}: "
+                           f"{(err.get('message') or '')[:300]}") from e
 
 
 def recent_posts_context(n: int = 3) -> str:
