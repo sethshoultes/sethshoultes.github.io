@@ -62,7 +62,8 @@ BRAND_RULES = Path(os.environ.get(
 SITE_STRATEGY = REPO_ROOT / "llms.txt"  # who Seth helps, the plans and prices, the key pages
 IMAGE_MODEL = "gpt-image-2"  # gpt-image-1 now answers "model does not exist"
 # When OpenAI fails (#347: its credit ran out), the same run makes the image here through OpenRouter.
-FALLBACK_IMAGE_MODEL = "google/gemini-nano-banana-2.1"
+# In order; the second only when the first answers with no image (media-3, #349).
+FALLBACK_IMAGE_MODELS = ("google/gemini-nano-banana-2.1", "google/gemini-3.1-flash-image")
 
 # The fixed style suffix that gives every featured image the same pen-and-ink
 # editorial illustration look — established in skills-as-sops, whats-on-the-desk,
@@ -498,17 +499,22 @@ def _openai_image(prompt: str, out_path: Path) -> None:
     out_path.write_bytes(base64.b64decode(result["data"][0]["b64_json"]))
 
 
-def _openrouter_image(prompt: str, out_path: Path) -> None:
-    """The same 3:2 frame through OpenRouter's chat endpoint, which returns the image as a data URL."""
-    result = post_json(
-        "https://openrouter.ai/api/v1/chat/completions", os.environ["OPENROUTER_API_KEY"],
-        {"model": FALLBACK_IMAGE_MODEL, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "3:2"},
-         "messages": [{"role": "user", "content": prompt}]},
-        timeout=300)
-    images = (result.get("choices") or [{}])[0].get("message", {}).get("images") or []
-    if not images:
-        raise RuntimeError(f"no image in the reply: {json.dumps(result)[:300]}")
-    out_path.write_bytes(base64.b64decode(images[0]["image_url"]["url"].split(",", 1)[1]))
+def _openrouter_image(prompt: str, out_path: Path) -> str:
+    """The same 3:2 frame through OpenRouter's chat endpoint, which returns the image as a data URL. A model that
+    answers with no image hands over to the next one in FALLBACK_IMAGE_MODELS (media-3's design on #349).
+    Returns the model that made it."""
+    for model in FALLBACK_IMAGE_MODELS:
+        result = post_json(
+            "https://openrouter.ai/api/v1/chat/completions", os.environ["OPENROUTER_API_KEY"],
+            {"model": model, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "3:2"},
+             "messages": [{"role": "user", "content": prompt}]},
+            timeout=300)
+        images = (result.get("choices") or [{}])[0].get("message", {}).get("images") or []
+        if images:
+            out_path.write_bytes(base64.b64decode(images[0]["image_url"]["url"].split(",", 1)[1]))
+            return model
+        print(f"[warn] OpenRouter {model} returned no image: {json.dumps(result)[:300]}")
+    raise RuntimeError(f"no image in the reply from {', '.join(FALLBACK_IMAGE_MODELS)}")
 
 
 def generate_image(prompt: str, out_path: Path) -> str:
@@ -518,14 +524,14 @@ def generate_image(prompt: str, out_path: Path) -> str:
         _openai_image(prompt, out_path)
         return f"OpenAI {IMAGE_MODEL}"
     except Exception as first:
-        print(f"[warn] OpenAI image failed ({first}); trying OpenRouter {FALLBACK_IMAGE_MODEL}")
+        print(f"[warn] OpenAI image failed ({first}); trying OpenRouter")
         try:
-            _openrouter_image(prompt, out_path)
+            model = _openrouter_image(prompt, out_path)
         except Exception as second:
-            raise RuntimeError(f"OpenAI {IMAGE_MODEL}: {first} | OpenRouter {FALLBACK_IMAGE_MODEL}: {second}") from second
+            raise RuntimeError(f"OpenAI {IMAGE_MODEL}: {first} | OpenRouter: {second}") from second
         # This string goes into the public publish commit: the status and code only (e.g. "HTTP 429
         # credit_balance_exhausted"), never the provider's free-text message, which stays in the local log above.
-        return f"OpenRouter {FALLBACK_IMAGE_MODEL} (OpenAI failed: {str(first).split(':', 1)[0][:80]})"
+        return f"OpenRouter {model} (OpenAI failed: {str(first).split(':', 1)[0][:80]})"
 
 
 # ----- failure reporting --------------------------------------------------------

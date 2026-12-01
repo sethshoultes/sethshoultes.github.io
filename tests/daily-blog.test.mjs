@@ -24,7 +24,8 @@ def fake(req, timeout):
         return io.BytesIO(json.dumps({"data": [{"b64_json": base64.b64encode(b"OPENAI").decode()}]}).encode())
     if router_mode == "402":
         raise err(req, 402, "Payment Required", {"error": {"code": 402, "message": "Insufficient credits"}})
-    images = [] if router_mode == "empty" else [{"image_url": {"url": "data:image/png;base64," + base64.b64encode(b"ROUTER").decode()}}]
+    first_model = json.loads(req.data)["model"] == db.FALLBACK_IMAGE_MODELS[0]
+    images = [] if router_mode == "empty" or (router_mode == "first-empty" and first_model) else [{"image_url": {"url": "data:image/png;base64," + base64.b64encode(b"ROUTER").decode()}}]
     return io.BytesIO(json.dumps({"choices": [{"message": {"images": images}}]}).encode())
 urllib.request.urlopen = fake
 result = {"calls": calls}
@@ -84,11 +85,20 @@ test('both failing names both providers and both reasons', () => {
   const { by, error } = run('credit', '402');
   assert.equal(by, null);
   assert.match(error, /OpenAI gpt-image-2: HTTP 429 credit_balance_exhausted/);
-  assert.match(error, /OpenRouter google\/gemini-nano-banana-2\.1: HTTP 402 402: Insufficient credits/);
+  assert.match(error, /OpenRouter: HTTP 402 402: Insufficient credits/);
 });
 
-test('an OpenRouter reply with no image fails and writes nothing', () => {
-  const { error, bytes } = run('credit', 'empty');
-  assert.match(error, /no image in the reply/);
+test('nano-banana with no image hands over to gemini-3.1-flash-image, and the commit line names it', () => {
+  const { calls, by, error, bytes } = run('credit', 'first-empty');
+  assert.equal(error, null);
+  assert.deepEqual(calls.slice(1).map((c) => c.body.model), ['google/gemini-nano-banana-2.1', 'google/gemini-3.1-flash-image']);
+  assert.equal(by, 'OpenRouter google/gemini-3.1-flash-image (OpenAI failed: HTTP 429 credit_balance_exhausted)');
+  assert.equal(bytes, 'ROUTER');
+});
+
+test('no image from either OpenRouter model fails, after exactly those two tries, and writes nothing', () => {
+  const { calls, error, bytes } = run('credit', 'empty');
+  assert.equal(calls.length, 3, 'OpenAI once, then the two OpenRouter models; no third');
+  assert.match(error, /no image in the reply from google\/gemini-nano-banana-2\.1, google\/gemini-3\.1-flash-image/);
   assert.equal(bytes, null);
 });
