@@ -523,7 +523,9 @@ def generate_image(prompt: str, out_path: Path) -> str:
             _openrouter_image(prompt, out_path)
         except Exception as second:
             raise RuntimeError(f"OpenAI {IMAGE_MODEL}: {first} | OpenRouter {FALLBACK_IMAGE_MODEL}: {second}") from second
-        return f"OpenRouter {FALLBACK_IMAGE_MODEL} (OpenAI failed: {first})"
+        # This string goes into the public publish commit: the status and code only (e.g. "HTTP 429
+        # credit_balance_exhausted"), never the provider's free-text message, which stays in the local log above.
+        return f"OpenRouter {FALLBACK_IMAGE_MODEL} (OpenAI failed: {str(first).split(':', 1)[0][:80]})"
 
 
 # ----- failure reporting --------------------------------------------------------

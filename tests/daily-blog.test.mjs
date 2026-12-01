@@ -75,7 +75,8 @@ test('OpenAI 429 credit_balance_exhausted falls through to OpenRouter with the s
   assert.deepEqual(router.body.modalities, ['image', 'text']);
   assert.deepEqual(router.body.image_config, { aspect_ratio: '3:2' });
   assert.deepEqual(router.body.messages, [{ role: 'user', content: 'A brass key. STYLE' }]);
-  assert.match(by, /^OpenRouter google\/gemini-nano-banana-2\.1 \(OpenAI failed: HTTP 429 credit_balance_exhausted: No credit\)$/);
+  assert.equal(by, 'OpenRouter google/gemini-nano-banana-2.1 (OpenAI failed: HTTP 429 credit_balance_exhausted)',
+    'the commit line keeps the code, never the provider message');
   assert.equal(bytes, 'ROUTER', 'the data URL is decoded into the file');
 });
 
