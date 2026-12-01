@@ -5,7 +5,7 @@ One-shot pipeline:
   1. Pick first ready idea from data/post-ideas.md, OR generate one from recent commits when empty.
   2. Pick voice (rotation: prefer voices not used in last len(voices)-1 days).
   3. Draft post with `claude -p` (the signed-in Claude subscription) using the voice persona as system prompt + brief + last 3 posts as tone reference.
-  4. Generate industrial-minimalist image prompt and image via OpenAI, falling back to OpenRouter.
+  4. Generate the image prompt, then the image: Higgsfield in the browser (herdos#4480), then OpenAI, then OpenRouter.
   5. Validate. On fail, write failure report and exit 1.
   6. On pass: stage, commit, push. Mark idea consumed. Update voice rotation.
 
@@ -13,7 +13,7 @@ No Anthropic API key is used anywhere: every word is written by `claude -p`, whi
 Claude CLI signed in on this Mac. Run from launchd by scripts/daily-blog-run.sh.
 
 ENV required:
-  OPENAI_API_KEY and OPENROUTER_API_KEY (featured image only: OpenAI first, OpenRouter if it fails). Standard library only: no pip packages.
+  OPENAI_API_KEY and OPENROUTER_API_KEY (featured image only, after Higgsfield: OpenAI, then OpenRouter). Standard library only: no pip packages.
 ENV optional:
   REPO_ROOT (default: cwd)
   DRY_RUN=1 (write files but skip git commit/push)
@@ -31,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -64,6 +65,12 @@ IMAGE_MODEL = "gpt-image-2"  # gpt-image-1 now answers "model does not exist"
 # When OpenAI fails (#347: its credit ran out), the same run makes the image here through OpenRouter.
 # In order; the second only when the first answers with no image (media-3, #349).
 FALLBACK_IMAGE_MODELS = ("google/gemini-nano-banana-2.1", "google/gemini-3.1-flash-image")
+# First of all: Higgsfield's unlimited browser models, asked of the swu-browser pane by herdos's verified daily-blog
+# request (herdos#4480), which waits 12 minutes before this job falls through. Its prompt must pass herdos's narrowing
+# (letters, digits, space and . , ; : ' " ( ) - ! ? & only), so the style suffix below keeps to those.
+HIGGSFIELD_REQUEST = Path.home() / "projects" / "herdos" / "ops" / "watchers" / "daily-blog-image-request.sh"
+HIGGSFIELD_TIMEOUT_S = 900  # the request's own 720 s wait, plus its send and checks
+IMAGE_MAX_WIDTH = 1536
 
 # The fixed style suffix that gives every featured image the same pen-and-ink
 # editorial illustration look — established in skills-as-sops, whats-on-the-desk,
@@ -73,7 +80,7 @@ IMAGE_STYLE_SUFFIX = (
     "book illustration or a New Yorker spot drawing. Fine ink line work with "
     "crosshatched shading. Warm cream or sepia paper background, sometimes set "
     "within a softly crosshatched interior environment with a pool of warm light. "
-    "Monochromatic palette — sepia ink, charcoal shadows, cream highlights. No "
+    "Monochromatic palette: sepia ink, charcoal shadows, cream highlights. No "
     "saturated color. Literary, domestic, contemplative register. Single subject "
     "or small still-life, centered, simple composition. No humans, no text, no "
     "logos, no labels. The object carries the metaphor by itself."
@@ -517,21 +524,59 @@ def _openrouter_image(prompt: str, out_path: Path) -> str:
     raise RuntimeError(f"no image in the reply from {', '.join(FALLBACK_IMAGE_MODELS)}")
 
 
+def _shrink(src: Path, dst: Path) -> None:
+    """Higgsfield returns 2496x1664 (6.7 MB); the post needs no more than OpenAI's 1536 wide."""
+    subprocess.run(["sips", "-s", "format", "png", "--resampleWidth", str(IMAGE_MAX_WIDTH), str(src), "--out", str(dst)],
+                   check=True, capture_output=True, timeout=120)
+    if not dst.is_file() or dst.stat().st_size == 0:
+        raise RuntimeError("the shrunk image is empty")
+
+
+def _higgsfield_image(prompt: str, out_path: Path) -> None:
+    """Ask the browser pane for one Higgsfield image through herdos's verified daily-blog request (herdos#4480): it
+    sends the fixed template to swu-browser and waits up to 12 minutes. Exit 0 prints the image path; anything else
+    raises with the exit code first (only that code goes into the public commit, the reason stays in the log)."""
+    if not HIGGSFIELD_REQUEST.is_file():
+        raise RuntimeError(f"exit 127: {HIGGSFIELD_REQUEST} not found")
+    job = re.sub(r"[^A-Za-z0-9-]", "-", f"{out_path.stem[:40]}-{datetime.now().strftime('%H%M%S')}")[:64]
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8") as pf:
+        pf.write(prompt + "\n"); pf.flush()
+        res = subprocess.run(["/bin/bash", str(HIGGSFIELD_REQUEST), pf.name, job],
+                             capture_output=True, text=True, timeout=HIGGSFIELD_TIMEOUT_S)
+    if res.returncode != 0:
+        why = (res.stderr.strip().splitlines() or ["no reason given"])[-1]
+        raise RuntimeError(f"exit {res.returncode}: {why[:300]}")
+    _shrink(Path(res.stdout.strip().splitlines()[-1]), out_path)
+
+
 def generate_image(prompt: str, out_path: Path) -> str:
-    """OpenAI first; on any failure (credit, limit, provider error) the same run tries OpenRouter (#347).
-    Returns which provider made the image, and why OpenAI didn't. Both failing raises with both reasons."""
+    """Seth's order (#349): Higgsfield's unlimited models in the browser first, then OpenAI, then OpenRouter. Each
+    failure falls through to the next in the same run. Returns which provider made the image and why the ones before
+    it did not; all failing raises with every reason. The returned string goes into the public publish commit, so it
+    keeps only each failure's code (e.g. "exit 3", "HTTP 429 credit_balance_exhausted"); the full reasons stay in the
+    local log."""
+    def code(e: Exception) -> str:
+        return str(e).split(":", 1)[0][:80]
+
+    failed = []
+    try:
+        _higgsfield_image(prompt, out_path)
+        return "Higgsfield (browser, unlimited)"
+    except Exception as e:
+        print(f"[warn] Higgsfield image failed ({e}); trying OpenAI")
+        failed.append(("Higgsfield", e))
     try:
         _openai_image(prompt, out_path)
-        return f"OpenAI {IMAGE_MODEL}"
-    except Exception as first:
-        print(f"[warn] OpenAI image failed ({first}); trying OpenRouter")
+        by = f"OpenAI {IMAGE_MODEL}"
+    except Exception as e:
+        print(f"[warn] OpenAI image failed ({e}); trying OpenRouter")
+        failed.append(("OpenAI", e))
         try:
-            model = _openrouter_image(prompt, out_path)
-        except Exception as second:
-            raise RuntimeError(f"OpenAI {IMAGE_MODEL}: {first} | OpenRouter: {second}") from second
-        # This string goes into the public publish commit: the status and code only (e.g. "HTTP 429
-        # credit_balance_exhausted"), never the provider's free-text message, which stays in the local log above.
-        return f"OpenRouter {model} (OpenAI failed: {str(first).split(':', 1)[0][:80]})"
+            by = f"OpenRouter {_openrouter_image(prompt, out_path)}"
+        except Exception as last:
+            failed.append(("OpenRouter", last))
+            raise RuntimeError(" | ".join(f"{name}: {err}" for name, err in failed)) from last
+    return f"{by} ({', '.join(f'{name} failed: {code(err)}' for name, err in failed)})"
 
 
 # ----- failure reporting --------------------------------------------------------
