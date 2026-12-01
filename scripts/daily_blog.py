@@ -5,7 +5,7 @@ One-shot pipeline:
   1. Pick first ready idea from data/post-ideas.md, OR generate one from recent commits when empty.
   2. Pick voice (rotation: prefer voices not used in last len(voices)-1 days).
   3. Draft post with `claude -p` (the signed-in Claude subscription) using the voice persona as system prompt + brief + last 3 posts as tone reference.
-  4. Generate industrial-minimalist image prompt and image via OpenRouter.
+  4. Generate industrial-minimalist image prompt and image via OpenAI, falling back to OpenRouter.
   5. Validate. On fail, write failure report and exit 1.
   6. On pass: stage, commit, push. Mark idea consumed. Update voice rotation.
 
@@ -13,7 +13,7 @@ No Anthropic API key is used anywhere: every word is written by `claude -p`, whi
 Claude CLI signed in on this Mac. Run from launchd by scripts/daily-blog-run.sh.
 
 ENV required:
-  OPENROUTER_API_KEY (featured image only). Standard library only: no pip packages.
+  OPENAI_API_KEY and OPENROUTER_API_KEY (featured image only: OpenAI first, OpenRouter if it fails). Standard library only: no pip packages.
 ENV optional:
   REPO_ROOT (default: cwd)
   DRY_RUN=1 (write files but skip git commit/push)
@@ -60,7 +60,9 @@ CLAUDE_TIMEOUT_S = 600
 BRAND_RULES = Path(os.environ.get(
     "BRAND_RULES", str(Path.home() / "projects" / "herdos" / "docs" / "brand" / "write-for-a-human.md")))
 SITE_STRATEGY = REPO_ROOT / "llms.txt"  # who Seth helps, the plans and prices, the key pages
-IMAGE_MODEL = "google/gemini-nano-banana-2.1"  # through OpenRouter (#347: OpenAI's credit ran out)
+IMAGE_MODEL = "gpt-image-2"  # gpt-image-1 now answers "model does not exist"
+# When OpenAI fails (#347: its credit ran out), the same run makes the image here through OpenRouter.
+FALLBACK_IMAGE_MODEL = "google/gemini-nano-banana-2.1"
 
 # The fixed style suffix that gives every featured image the same pen-and-ink
 # editorial illustration look — established in skills-as-sops, whats-on-the-desk,
@@ -488,17 +490,40 @@ def generate_image_prompt(idea: dict, post_text: str) -> str:
     return f"{subject} {IMAGE_STYLE_SUFFIX}"
 
 
-def generate_image(prompt: str, out_path: Path) -> None:
-    """One 3:2 featured image (the old 1536x1024) through OpenRouter's chat endpoint, which returns it as a data URL."""
+def _openai_image(prompt: str, out_path: Path) -> None:
+    result = post_json(
+        "https://api.openai.com/v1/images/generations", os.environ["OPENAI_API_KEY"],
+        {"model": IMAGE_MODEL, "prompt": prompt, "size": "1536x1024", "quality": "high", "n": 1},
+        timeout=300)
+    out_path.write_bytes(base64.b64decode(result["data"][0]["b64_json"]))
+
+
+def _openrouter_image(prompt: str, out_path: Path) -> None:
+    """The same 3:2 frame through OpenRouter's chat endpoint, which returns the image as a data URL."""
     result = post_json(
         "https://openrouter.ai/api/v1/chat/completions", os.environ["OPENROUTER_API_KEY"],
-        {"model": IMAGE_MODEL, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "3:2"},
+        {"model": FALLBACK_IMAGE_MODEL, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "3:2"},
          "messages": [{"role": "user", "content": prompt}]},
         timeout=300)
     images = (result.get("choices") or [{}])[0].get("message", {}).get("images") or []
     if not images:
         raise RuntimeError(f"no image in the reply: {json.dumps(result)[:300]}")
     out_path.write_bytes(base64.b64decode(images[0]["image_url"]["url"].split(",", 1)[1]))
+
+
+def generate_image(prompt: str, out_path: Path) -> str:
+    """OpenAI first; on any failure (credit, limit, provider error) the same run tries OpenRouter (#347).
+    Returns which provider made the image, and why OpenAI didn't. Both failing raises with both reasons."""
+    try:
+        _openai_image(prompt, out_path)
+        return f"OpenAI {IMAGE_MODEL}"
+    except Exception as first:
+        print(f"[warn] OpenAI image failed ({first}); trying OpenRouter {FALLBACK_IMAGE_MODEL}")
+        try:
+            _openrouter_image(prompt, out_path)
+        except Exception as second:
+            raise RuntimeError(f"OpenAI {IMAGE_MODEL}: {first} | OpenRouter {FALLBACK_IMAGE_MODEL}: {second}") from second
+        return f"OpenRouter {FALLBACK_IMAGE_MODEL} (OpenAI failed: {first})"
 
 
 # ----- failure reporting --------------------------------------------------------
@@ -646,11 +671,11 @@ def main() -> int:
 
     image_path = IMAGES_DIR / f"{slug}-featured.png"
     try:
-        generate_image(img_prompt, image_path)
+        image_by = generate_image(img_prompt, image_path)
     except Exception as e:
-        report_failure("image-generate", "OpenAI image generation failed", repr(e))
+        report_failure("image-generate", "Image generation failed on OpenAI and the OpenRouter fallback", str(e))
         return 1
-    print(f"[info] wrote {image_path.name}")
+    print(f"[info] wrote {image_path.name} with {image_by}")
     # A WebP twin keeps the lead image light (the post layout serves it when it exists); best-effort, the PNG still works.
     try:
         subprocess.run(["cwebp", "-quiet", "-q", "80", "-resize", "1200", "0", str(image_path), "-o", str(image_path.with_suffix(".webp"))], check=True, timeout=60)
@@ -718,7 +743,7 @@ def main() -> int:
     fm_match = re.search(r'^title:\s*"([^"]+)"', post_text, re.MULTILINE)
     if fm_match:
         title = fm_match.group(1)
-    commit_msg = f"Publish '{title or slug}'\n\nVoice: {voice}\nIdea: {idea.get('claim', '')[:120]}\n"
+    commit_msg = f"Publish '{title or slug}'\n\nVoice: {voice}\nIdea: {idea.get('claim', '')[:120]}\nImage: {image_by}\n"
 
     paths = [str(post_path), str(image_path), str(IMAGES_JSON), str(VOICES_FILE)]
     webp_path = image_path.with_suffix(".webp")
