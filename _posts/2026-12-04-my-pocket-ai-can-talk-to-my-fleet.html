@@ -12,6 +12,11 @@ related:
 
 <picture><source srcset="/blog/images/my-pocket-ai-can-talk-to-my-fleet-featured.webp" type="image/webp"><img src="/blog/images/my-pocket-ai-can-talk-to-my-fleet-featured.png" alt="A pen-and-ink drawing of a candlestick telephone on a desk, its cord running out through the mail slot of a closed front door toward a small house with one lit window, beside a folded note that reads &quot;to the lead&quot;" width="1536" height="1024" class="post-img post-img-lead" /></picture>
 
+<video controls playsinline preload="metadata" poster="/blog/images/my-pocket-ai-can-talk-to-my-fleet-film-poster.webp" class="post-img" aria-label="This post as a short film, about eighty seconds long">
+  <source src="/blog/videos/my-pocket-ai-can-talk-to-my-fleet.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+
 <p>This morning I asked my Muse a question it couldn't have answered a week ago: "What's the fleet working on?"</p>
 
 <p>It told me. Then I asked it to pass the lead a note, and four seconds later the note was waiting in the lead's channel, on the Mac in my office.</p>
@@ -21,8 +26,8 @@ related:
 <h2>What I can do now</h2>
 
 <ul>
-  <li><strong>Ask what's going on.</strong> Muse can see what the fleet is working on, what's waiting, and what's waiting on me. It can look, and it can't change anything.</li>
-  <li><strong>Send the lead a request by voice.</strong> Muse has exactly one way to act, a tool called "ask the lead." My words become a note in the lead's queue, marked as coming from me through Muse. The lead treats it as a request to read, not an order to follow.</li>
+  <li><strong>Ask what's going on.</strong> Muse can see what the fleet is working on and what's waiting on me. It can look, and it can't change anything.</li>
+  <li><strong>Talk to the lead by voice.</strong> Muse has three narrow tools for that. One sends the lead a question directly. One reads the lead's answers back to me, and those answers come to my email too. One hands the lead a to-do, which still becomes a task on GitHub. Whatever I send is marked as coming from me through Muse, and the lead treats it as a request to read, not an order to follow.</li>
 </ul>
 
 <h2>How it works</h2>
@@ -34,14 +39,14 @@ related:
   <li><strong>A tunnel home.</strong> My Mac calls out to that server and keeps the line open. Nothing on the internet can call my Mac directly. The Mac always places the call.</li>
   <li><strong>A gate with seven doors.</strong> On my Mac, the tunnel lands at a small gatekeeper, not at the fleet. It lets exactly seven addresses through: the one Muse talks to, and six that handle signing in. Anything else gets "not found."</li>
   <li><strong>A sign-in through Cloudflare.</strong> When Muse first connected, I signed in on a Cloudflare page that lets in one email address, mine. Cloudflare emailed me a code, I typed it in, and that was it.</li>
-  <li><strong>Read-only by default.</strong> Even signed in, Muse can only look. The one exception is "ask the lead."</li>
+  <li><strong>Read-only by default.</strong> Even signed in, Muse can only look. The only exceptions are those three narrow tools for talking to the lead.</li>
 </ol>
 
 <h2>Why the gate lives on my Mac</h2>
 
 <p>The first version of the tunnel went straight to the fleet. Two of the fleet's own reviewers blocked it the same day. That server hosts other websites too, and anything running on it could have reached past the front door and straight down the tunnel. My fleet trusts calls that come from inside the Mac, and a call through the tunnel looks like one.</p>
 
-<p>So we switched the tunnel off and moved the seven-door limit onto the Mac itself, where nothing on the server can walk around it. The server's front door has the same seven-door list. Now there are two locks, and the one that matters is at home.</p>
+<p>So we paused the tunnel and put the seven-door gate on the Mac itself, in front of the fleet, where nothing on the server can walk around it. Then the tunnel came back, and now it lands at the gate. The server's front door has the same seven-door list. Now there are two locks, and the one that matters is at home.</p>
 
 <h2>Three snags on the way</h2>
 
