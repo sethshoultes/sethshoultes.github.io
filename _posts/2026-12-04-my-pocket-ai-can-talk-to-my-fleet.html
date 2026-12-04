@@ -1,0 +1,60 @@
+---
+title: "I Asked My Pocket AI What My Fleet Was Doing. It Knew."
+subtitle: "Muse lives in Meta's cloud. My fleet lives on my Mac. Now they talk, and my Mac never opened a door to the internet."
+date: 2026-12-04
+description: "Seth Shoultes on connecting his Meta Muse to the AI agents running on his own Mac: a cheap server as the front door, a tunnel home, a gate with seven doors, a sign-in through Cloudflare, and the three snags it took to get there."
+related:
+  - slug: two-agents-one-deploy-doc
+    note: "More from inside the same fleet: what happens when two of these agents write to the same file at once."
+  - slug: agent-checkout-builders-notes
+    note: "The same rule in a different place. The assistant gets one narrow thing it can do, and a person stays in the loop for everything else."
+---
+
+<picture><source srcset="/blog/images/my-pocket-ai-can-talk-to-my-fleet-featured.webp" type="image/webp"><img src="/blog/images/my-pocket-ai-can-talk-to-my-fleet-featured.png" alt="A pen-and-ink drawing of a candlestick telephone on a desk, its cord running out through the mail slot of a closed front door toward a small house with one lit window, beside a folded note that reads &quot;to the lead&quot;" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>This morning I asked my Muse a question it couldn't have answered a week ago: "What's the fleet working on?"</p>
+
+<p>It told me. Then I asked it to pass the lead a note, and four seconds later the note was waiting in the lead's channel, on the Mac in my office.</p>
+
+<p>I run a fleet of AI agents on my Mac. Each has a job. One builds my sites, others review the work, one drives a browser, and one, the lead, keeps them all pointed at the right things and speaks for me when I'm away. Muse is the AI I carry around. It lives in Meta's cloud, not on my desk. Until today the two couldn't talk. An idea that hit me away from my desk had to sit on GitHub until the fleet found it.</p>
+
+<h2>What I can do now</h2>
+
+<ul>
+  <li><strong>Ask what's going on.</strong> Muse can see what the fleet is working on, what's waiting, and what's waiting on me. It can look, and it can't change anything.</li>
+  <li><strong>Send the lead a request by voice.</strong> Muse has exactly one way to act, a tool called "ask the lead." My words become a note in the lead's queue, marked as coming from me through Muse. The lead treats it as a request to read, not an order to follow.</li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>The tricky part is that Muse lives on the internet and my Mac doesn't. I wasn't going to open a door into my Mac. Here's what we built instead.</p>
+
+<ol>
+  <li><strong>A front door that isn't my house.</strong> A small, cheap server I already rent answers at herdos.smartwebutah.com. That's the only address Muse knows.</li>
+  <li><strong>A tunnel home.</strong> My Mac calls out to that server and keeps the line open. Nothing on the internet can call in. The Mac always places the call.</li>
+  <li><strong>A gate with seven doors.</strong> On my Mac, the tunnel lands at a small gatekeeper, not at the fleet. It lets exactly seven addresses through: the one Muse talks to, and six that handle signing in. Anything else gets "not found."</li>
+  <li><strong>A sign-in through Cloudflare.</strong> When Muse first connected, I signed in on a Cloudflare page that lets in one email address, mine. Cloudflare emailed me a code, I typed it in, and that was it.</li>
+  <li><strong>Read-only by default.</strong> Even signed in, Muse can only look. The one exception is "ask the lead."</li>
+</ol>
+
+<h2>Why the gate lives on my Mac</h2>
+
+<p>The first version of the tunnel went straight to the fleet. Two of the fleet's own reviewers blocked it the same day. That server hosts other websites too, and anything running on it could have reached past the front door and straight down the tunnel. My fleet trusts calls that come from inside the Mac, and a call through the tunnel looks like one.</p>
+
+<p>So we switched the tunnel off and moved the seven-door limit onto the Mac itself, where nothing on the server can walk around it. The server's front door has the same seven-door list. Now there are two locks, and the one that matters is at home.</p>
+
+<h2>Three snags on the way</h2>
+
+<p><strong>Muse wouldn't introduce itself.</strong> Muse read our sign-in details and then just stopped. Its sign-in page asked me for something that didn't exist. Muse wants the server to list what it's allowed to ask for, and ours didn't. One added line fixed it.</p>
+
+<p><strong>The right lock, the wrong keys.</strong> Next, the Cloudflare sign-in worked, and then came back with "unknown key id." Cloudflare stamps every sign-in with a key, and we were checking the stamp against the wrong set, the keys for my whole account. This sign-in has its own keys, kept at a different address. Once we pointed at the right address, it went through.</p>
+
+<p><strong>Ten minutes wasn't enough.</strong> One attempt took eleven minutes: start in Muse, wait for Cloudflare's emailed code, find it, type it in. The window was ten. We made it thirty. That only changes how long a half-finished sign-in waits. Nothing else lasts any longer.</p>
+
+<p>After those three, Muse signed in. Its first message through the new tool was a test: "Can you see this message?" It reached the lead's channel four seconds after Muse sent it.</p>
+
+<h2>What's next</h2>
+
+<p>We're packaging the pieces, the front door, the gate and the sign-in, as an open-source kit, so you can connect Muse, Claude or ChatGPT to tools on your own machine without opening it to the internet. I'll post here when it's out.</p>
+
+<p>That's the whole trick. My Mac makes the only call, the gate has seven doors, and Muse has to sign in as me before it can use one. Your own AI, asking your own machine what's going on, with no door left open for anyone else: that's where the kit is heading.</p>
