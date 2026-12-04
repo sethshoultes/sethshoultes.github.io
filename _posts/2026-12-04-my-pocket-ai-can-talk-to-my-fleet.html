@@ -30,8 +30,8 @@ related:
 <p>The tricky part is that Muse lives on the internet and my Mac doesn't. I wasn't going to open a door into my Mac. Here's what we built instead.</p>
 
 <ol>
-  <li><strong>A front door that isn't my house.</strong> A small, cheap server I already rent answers at herdos.smartwebutah.com. That's the only address Muse knows.</li>
-  <li><strong>A tunnel home.</strong> My Mac calls out to that server and keeps the line open. Nothing on the internet can call in. The Mac always places the call.</li>
+  <li><strong>A front door that isn't my house.</strong> A small, cheap server I already rent is the front door. Its address is the only one Muse knows.</li>
+  <li><strong>A tunnel home.</strong> My Mac calls out to that server and keeps the line open. Nothing on the internet can call my Mac directly. The Mac always places the call.</li>
   <li><strong>A gate with seven doors.</strong> On my Mac, the tunnel lands at a small gatekeeper, not at the fleet. It lets exactly seven addresses through: the one Muse talks to, and six that handle signing in. Anything else gets "not found."</li>
   <li><strong>A sign-in through Cloudflare.</strong> When Muse first connected, I signed in on a Cloudflare page that lets in one email address, mine. Cloudflare emailed me a code, I typed it in, and that was it.</li>
   <li><strong>Read-only by default.</strong> Even signed in, Muse can only look. The one exception is "ask the lead."</li>
@@ -45,16 +45,16 @@ related:
 
 <h2>Three snags on the way</h2>
 
-<p><strong>Muse wouldn't introduce itself.</strong> Muse read our sign-in details and then just stopped. Its sign-in page asked me for something that didn't exist. Muse wants the server to list what it's allowed to ask for, and ours didn't. One added line fixed it.</p>
-
-<p><strong>The right lock, the wrong keys.</strong> Next, the Cloudflare sign-in worked, and then came back with "unknown key id." Cloudflare stamps every sign-in with a key, and we were checking the stamp against the wrong set, the keys for my whole account. This sign-in has its own keys, kept at a different address. Once we pointed at the right address, it went through.</p>
+<p><strong>Muse wouldn't introduce itself.</strong> Muse read our sign-in details and then just stopped. Its sign-in page asked me for something that didn't exist. Muse wants the server to list what it's allowed to ask for, and ours didn't. Adding that list fixed it.</p>
 
 <p><strong>Ten minutes wasn't enough.</strong> One attempt took eleven minutes: start in Muse, wait for Cloudflare's emailed code, find it, type it in. The window was ten. We made it thirty. That only changes how long a half-finished sign-in waits. Nothing else lasts any longer.</p>
 
-<p>After those three, Muse signed in. Its first message through the new tool was a test: "Can you see this message?" It reached the lead's channel four seconds after Muse sent it.</p>
+<p><strong>The right lock, the wrong keys.</strong> Next, the Cloudflare sign-in worked, and then came back with "unknown key id." Cloudflare stamps every sign-in with a key, and we were checking the stamp against the wrong set, the keys for my whole account. This sign-in has its own keys, kept at a different address. Once we pointed at the right address, it went through.</p>
+
+<p>With the keys fixed, Muse signed in. Later, its first message through the new tool was a test: "Can you see this message?" It reached the lead's channel four seconds after Muse sent it.</p>
 
 <h2>What's next</h2>
 
 <p>We're packaging the pieces, the front door, the gate and the sign-in, as an open-source kit, so you can connect Muse, Claude or ChatGPT to tools on your own machine without opening it to the internet. I'll post here when it's out.</p>
 
-<p>That's the whole trick. My Mac makes the only call, the gate has seven doors, and Muse has to sign in as me before it can use one. Your own AI, asking your own machine what's going on, with no door left open for anyone else: that's where the kit is heading.</p>
+<p>That's the whole trick. My Mac makes the only call, the gate has seven doors, and Muse has to sign in as me before the one that leads to the fleet will open. Your own AI, asking your own machine what's going on, with no door left open for anyone else: that's where the kit is heading.</p>
