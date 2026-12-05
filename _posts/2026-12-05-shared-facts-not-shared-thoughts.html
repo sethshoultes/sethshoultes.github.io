@@ -22,7 +22,7 @@ related:
 
 <p>My fleet already keeps a brain: a store of what it has learned, with an agent whose job is to look after it and a search the others use. That's the home. There's no new platform to build.</p>
 
-<p>What's missing is a way in for the AIs outside the fleet, and the rules for what they may write. Muse and Claude would read and write through the same connector Muse already uses to reach my fleet. Other assistants I use, like Dots and GrokBot, could join later the same way.</p>
+<p>What's missing is a dependable way in for the AIs outside the fleet, and the rules for what they may write. Muse and Claude would read and write through the same connector Muse already uses to reach my fleet. Other assistants I use, like Dots and GrokBot, could join later the same way.</p>
 
 <h2>What would go in</h2>
 
@@ -35,7 +35,7 @@ related:
 <p>Before an AI acts, or asks me something, it would search the memory first. Two rules make that work:</p>
 
 <ul>
-  <li><strong>A write has to be findable right away.</strong> Today Muse saved a fact, the client ID for a connector, and a search minutes later didn't find it. That gap is exactly the failure to avoid.</li>
+  <li><strong>A write has to be findable right away.</strong> On December 5, Muse saved a fact, the client ID for a connector, and a search minutes later didn't find it. That gap is exactly the failure to avoid.</li>
   <li><strong>If the answer is in the memory, asking me again is a failure.</strong> Every repeat question costs me an answer I've already given.</li>
 </ul>
 
@@ -56,17 +56,17 @@ related:
 
 <ul>
   <li><strong>Shared:</strong> things like plugin versions, issue numbers, a connector's client ID, and where a bug stands.</li>
-  <li><strong>Mine only:</strong> anything about customers. Their names and email addresses stay out, as they already do today.</li>
+  <li><strong>Mine only:</strong> anything about customers. Their names and email addresses stay out of the shared memory, as they already do today.</li>
   <li><strong>Private:</strong> one AI's own scratch notes.</li>
 </ul>
 
 <h2>Where I'd feel it first</h2>
 
-<p>Take the client ID. My lead agent registered it, Muse learned it, and Claude would need it too. It should be written down once, with its source, and found by all three. Without that, I'm the one who gets asked.</p>
+<p>Take the client ID again. It should be written down once, with its source, and found by all three of them. Without that, I'm the one who gets asked.</p>
 
 <p>The same goes for the rest: where a plugin's connection bug stands, kept in one place instead of three conversations. A quiz bug we found that affected no customer, which any AI should be able to say without asking me. The proofreading notes from a fixed post, shared so the next draft doesn't make the same mistake.</p>
 
-<p>And an email I've already approved, waiting only on one click from me. Every AI should know it's handled, so none of them asks me about it.</p>
+<p>And an email I've already approved, set to go out on Tuesday. Every AI should know it's handled, so none of them asks me about it.</p>
 
 <h2>Simple for me</h2>
 
@@ -83,7 +83,7 @@ related:
 <ol>
   <li>Settle on the fleet's brain as the home.</li>
   <li>Write the rules down.</li>
-  <li>Give Muse and Claude a way to write.</li>
+  <li>Give Muse and Claude a dependable way to write, under those rules.</li>
   <li>Test it from start to finish with that client ID: Claude reads it from the memory without asking me.</li>
   <li>Bring in Dots and GrokBot later.</li>
 </ol>
