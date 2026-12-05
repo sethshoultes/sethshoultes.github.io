@@ -1,0 +1,91 @@
+---
+title: "My AIs Should Share What They Know, Not How They Think"
+subtitle: "Every AI I use finds out the same things on its own, then asks me again. One shared memory of sourced facts would end that."
+date: 2026-12-05
+description: "Seth Shoultes on a shared memory for every AI he uses: one store of sourced facts that Muse, Claude and his fleet of agents could all read and write, with rules for what goes in, who sees it, and what happens when two facts disagree."
+related:
+  - slug: my-pocket-ai-can-talk-to-my-fleet
+    note: "How Muse first got a way to talk to the agents on my Mac."
+  - slug: add-ai-with-me-to-muse-on-your-computer
+    note: "The connector story behind one of the facts in this post: the client ID that Muse learned and Claude would need too."
+---
+
+<picture><source srcset="/blog/images/shared-facts-not-shared-thoughts-featured.webp" type="image/webp"><img src="/blog/images/shared-facts-not-shared-thoughts-featured.png" alt="A wooden library card catalog with one drawer pulled open, each index card labelled FROM: for its source, and several different pens and pencils lying beside it as if each had just filed a card in the same shared drawer" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>A connector needs a client ID. My lead agent registered one. Muse learned it. Claude would need it too. That's one fact, and each AI has to find it out on its own. I use Muse, Claude and a fleet of agents. Each is good at its job. None of them knows what the others have learned.</p>
+
+<p>So they re-learn things. They ask me questions I've already answered for one of the others. Sometimes two of them hold different versions of the same fact, and I'm the one who has to notice.</p>
+
+<p>I want them to share a memory, not a brain. Each one keeps thinking for itself. What they share is the facts: shared facts, not shared thoughts.</p>
+
+<h2>Where it would live</h2>
+
+<p>My fleet already keeps a brain: a store of what it has learned, with an agent whose job is to look after it and a search the others use. That's the home. There's no new platform to build.</p>
+
+<p>What's missing is a way in for the AIs outside the fleet, and the rules for what they may write. Muse and Claude would read and write through the same connector Muse already uses to reach my fleet. Other assistants I use, like Dots and GrokBot, could join later the same way.</p>
+
+<h2>What would go in</h2>
+
+<p>Every fact would go in as one entry that says four things: what it is, who learned it and when, where it came from (an issue, an email or a message), and how sure we are.</p>
+
+<p>The bar is high on purpose. A fact goes in only if it will stay true for a while, more than one AI could use it, and it has a source. Passing thoughts stay out.</p>
+
+<h2>What every AI would do first</h2>
+
+<p>Before an AI acts, or asks me something, it would search the memory first. Two rules make that work:</p>
+
+<ul>
+  <li><strong>A write has to be findable right away.</strong> Today Muse saved a fact, the client ID for a connector, and a search minutes later didn't find it. That gap is exactly the failure to avoid.</li>
+  <li><strong>If the answer is in the memory, asking me again is a failure.</strong> Every repeat question costs me an answer I've already given.</li>
+</ul>
+
+<h2>When two facts disagree</h2>
+
+<p>Four rules would settle it:</p>
+
+<ul>
+  <li>A newer fact wins only if it has a source.</li>
+  <li>A fact without a source never overwrites one with a source.</li>
+  <li>A correction says what it replaces.</li>
+  <li>A real conflict comes to me. Nothing gets deleted on its own.</li>
+</ul>
+
+<h2>Who sees what</h2>
+
+<p>The memory itself would enforce three levels:</p>
+
+<ul>
+  <li><strong>Shared:</strong> things like plugin versions, issue numbers, a connector's client ID, and where a bug stands.</li>
+  <li><strong>Mine only:</strong> anything about customers. Their names and email addresses stay out, as they already do today.</li>
+  <li><strong>Private:</strong> one AI's own scratch notes.</li>
+</ul>
+
+<h2>Where I'd feel it first</h2>
+
+<p>Take the client ID. My lead agent registered it, Muse learned it, and Claude would need it too. It should be written down once, with its source, and found by all three. Without that, I'm the one who gets asked.</p>
+
+<p>The same goes for the rest: where a plugin's connection bug stands, kept in one place instead of three conversations. A quiz bug we found that affected no customer, which any AI should be able to say without asking me. The proofreading notes from a fixed post, shared so the next draft doesn't make the same mistake.</p>
+
+<p>And an email I've already approved, waiting only on one click from me. Every AI should know it's handled, so none of them asks me about it.</p>
+
+<h2>Simple for me</h2>
+
+<p>I wouldn't do anything differently. The complexity would live in the rules, not in my day. Adding another AI should take one connection, and then it would read the memory like the others.</p>
+
+<h2>What could go wrong</h2>
+
+<p>Five things could go wrong, and each has an answer. Facts go stale, so every entry would get a last-checked date and someone would review them. One AI's mistake could become everyone's fact, so sourcing would be the guardrail. Private things could leak, so the memory would enforce the three levels. Search could lag, and a fact you can't find yet is a fact that doesn't exist, so a write has to show up right away. Noise could bury the useful entries, so the bar for writing would stay high.</p>
+
+<h2>What we'll do next</h2>
+
+<p>Here's what we'll do, in order:</p>
+
+<ol>
+  <li>Settle on the fleet's brain as the home.</li>
+  <li>Write the rules down.</li>
+  <li>Give Muse and Claude a way to write.</li>
+  <li>Test it from start to finish with that client ID: Claude reads it from the memory without asking me.</li>
+  <li>Bring in Dots and GrokBot later.</li>
+</ol>
+
+<p>If it works, my AIs will still think differently. They just won't disagree about the facts, and none of them will ask me twice.</p>
