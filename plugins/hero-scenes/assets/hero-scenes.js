@@ -1,4 +1,4 @@
-// hero-scenes (site-kit#282): one canvas 2D engine for a hero's .hero-anim slot.
+// hero-scenes: one canvas 2D engine for a hero's .hero-anim slot.
 // Decoration only: every canvas is aria-hidden and the meaning lives in real HTML beside it.
 //
 //   <canvas data-anim="flow|orb|answer|blocks|pins|page" aria-hidden="true"></canvas>, or <div class="hero-anim" data-variant="...">
@@ -557,7 +557,7 @@ function pins(ctx, cv, c) {
     [0, 1, 2, 3, 4].forEach((row, i) => {
       const us = row === 4;
       const slot = slots[row];
-      // a row's number is its place in the current order, so no two rows ever show the same one (site-kit#290); ours wins a tie
+      // a row's number is its place in the current order, so no two rows ever show the same one; ours wins a tie
       const rank = 1 + slots.filter((s, r) => s < slot || (s === slot && r === 4 && !us)).length;
       const y = R.y + 38 + slot * 72;
       const pr = seg(t, 1.6 + i * 0.12, 2.2 + i * 0.12);
