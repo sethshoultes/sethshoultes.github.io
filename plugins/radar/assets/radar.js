@@ -1,4 +1,4 @@
-// radar (superintelligentfoo#94): one cookieless page-view beacon per page, to the site's own /api/radar. It sends the page
+// radar: one cookieless page-view beacon per page, to the site's own /api/radar. It sends the page
 // address without its query string or fragment (origin + path) and the referring site's origin only, nothing else: no cookie,
 // no storage, no identifier, so a query string never leaves the site. Nothing at all under Global Privacy Control or Do Not
 // Track. A prerendered page counts only once the visitor actually sees it.
