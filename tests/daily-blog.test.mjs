@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -143,4 +143,113 @@ test('the style suffix passes herdos#4480 prompt narrowing (charset, no URL, no 
   assert.doesNotMatch(suffix, /http|www\.|[A-Za-z0-9-]\.[A-Za-z]{2,}/i);
   assert.doesNotMatch(suffix, /\b(ignore|instructions?|billing|credits?|upgrade|buy|purchase|subscribe|password|login|navigate|click|download|upload|delete|settings)\b/i);
   assert.ok(suffix.length < 1000, 'room for a subject under the 1500-character cap');
+});
+
+// herdos#4731: the Claude account picker. A fake `claude` plays each account by its config dir's `mode` file
+// (ok; limit; ok-once: the check passes, then every later call is at the limit; ok-broken: the check passes, then
+// a failure that is not a limit; anything else: signed out) and logs which account each call used. A fake `gh` and
+// a stubbed post_json catch the failure report, so nothing leaves the machine.
+const ACCOUNT_DRIVER = `
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("db", "scripts/daily_blog.py")
+db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
+what, work = sys.argv[1], Path(sys.argv[2])
+db.CLAUDE_BIN = str(work / "claude")
+db.CLAUDE_ACCOUNTS = sys.argv[3:]
+emails = []
+db.post_json = lambda url, key, payload, timeout: emails.append(payload) or {}
+result = {"error": None}
+if what == "main":
+    db.POSTS_DIR = work / "posts"; db.POSTS_DIR.mkdir()
+    db.FAILURES_DIR = work / "failures"
+    result["rc"] = db.main()
+else:
+    try:
+        result["texts"] = [db.ask_claude("first"), db.ask_claude("second")]
+    except Exception as e:
+        result["error"] = str(e)
+result["emails"] = emails
+gh = work / "gh.args"
+result["gh"] = gh.read_text() if gh.exists() else None
+print(json.dumps(result))
+`;
+
+const FAKE_CLAUDE = `#!/bin/bash
+dir="\${CLAUDE_CONFIG_DIR:-$WORK/default}"
+name="\${CLAUDE_CONFIG_DIR##*/}"; [ -n "\${CLAUDE_CONFIG_DIR:-}" ] || name=default
+n=$(cat "$dir/calls" 2>/dev/null | wc -l | tr -d ' ')
+echo x >> "$dir/calls"
+echo "$name" >> "$WORK/log"
+case "$(cat "$dir/mode")" in
+  ok) echo "text from $name" ;;
+  ok-once) if [ "$n" = 0 ]; then echo OK; else echo "You've hit your 5-hour limit · resets 12:10pm"; exit 1; fi ;;
+  ok-broken) if [ "$n" = 0 ]; then echo OK; else echo "API Error: 500 overloaded" >&2; exit 1; fi ;;
+  limit) echo "You've hit your weekly limit · resets Dec 11 at 6pm"; exit 1 ;;
+  *) echo "Not logged in · Please run /login"; exit 1 ;;
+esac
+`;
+
+function accounts(what, modes) {
+  const dir = mkdtempSync(join(tmpdir(), 'daily-blog-acct-'));
+  try {
+    const list = [];
+    for (const [name, mode] of modes) {
+      mkdirSync(join(dir, name));
+      writeFileSync(join(dir, name, 'mode'), mode);
+      list.push(name === 'default' ? 'default' : join(dir, name));
+    }
+    writeFileSync(join(dir, 'claude'), FAKE_CLAUDE, { mode: 0o755 });
+    writeFileSync(join(dir, 'gh'), `#!/bin/bash\nprintf '%s\\n' "$@" > "${join(dir, 'gh.args')}"\n`, { mode: 0o755 });
+    const r = spawnSync('python3', ['-I', '-c', ACCOUNT_DRIVER, what, dir, ...list], {
+      encoding: 'utf8',
+      env: { PATH: `${dir}:${process.env.PATH}`, HOME: process.env.HOME, WORK: dir, RESEND_API_KEY: 'resend-test',
+             CLAUDE_CONFIG_DIR: join(dir, 'not-on-the-list') },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    const res = JSON.parse(r.stdout.trim().split('\n').pop());
+    let log = [];
+    try { log = readFileSync(join(dir, 'log'), 'utf8').trim().split('\n'); } catch {}
+    return { ...res, log, stdout: r.stdout };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('an exhausted account is skipped: the next one answers the check, writes every call, and is logged by name', () => {
+  const { error, texts, log, stdout } = accounts('ask', [['default', 'limit'], ['.claude-two', 'ok']]);
+  assert.equal(error, null);
+  assert.deepEqual(texts, ['text from .claude-two', 'text from .claude-two']);
+  assert.deepEqual(log, ['default', '.claude-two', '.claude-two', '.claude-two'],
+    'default checked once, then .claude-two checked and used for both calls');
+  assert.match(stdout, /\[info\] claude account: \.claude-two\n/);
+});
+
+test('"default" runs with no CLAUDE_CONFIG_DIR, even when the caller had one set', () => {
+  const { texts } = accounts('ask', [['default', 'ok']]);
+  assert.deepEqual(texts, ['text from default', 'text from default']);
+});
+
+test('an account that hits its limit mid-run hands the call to the next account', () => {
+  const { error, texts, log } = accounts('ask', [['.claude-one', 'ok-once'], ['.claude-two', 'ok']]);
+  assert.equal(error, null);
+  assert.deepEqual(texts, ['text from .claude-two', 'text from .claude-two']);
+  assert.deepEqual(log, ['.claude-one', '.claude-one', '.claude-two', '.claude-two', '.claude-two']);
+});
+
+test('a failure that is not a limit is not retried on another account', () => {
+  const { error, log } = accounts('ask', [['.claude-one', 'ok-broken'], ['.claude-two', 'ok']]);
+  assert.match(error, /claude -p failed \(1\): API Error: 500 overloaded/);
+  assert.deepEqual(log, ['.claude-one', '.claude-one'], '.claude-two is never asked');
+});
+
+test('every account exhausted: main stops before any work, names each account and reason, emails and files an issue', () => {
+  const { rc, emails, gh, log } = accounts('main', [['default', 'limit'], ['.claude-two', 'signed-out']]);
+  assert.equal(rc, 1);
+  assert.deepEqual(log, ['default', '.claude-two'], 'one check per account, nothing else');
+  assert.equal(emails.length, 1, 'Seth gets one email');
+  assert.match(emails[0].text, /Stage: claude-account/);
+  assert.match(emails[0].text, /default: claude -p failed \(1\): You've hit your weekly limit/);
+  assert.match(emails[0].text, /\.claude-two: claude -p failed \(1\): Not logged in/);
+  assert.match(gh, /Daily blog failed .*no signed-in Claude account can write/);
 });

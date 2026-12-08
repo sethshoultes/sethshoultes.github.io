@@ -24,6 +24,11 @@ eval "$(bash -c 'set -a; . "$HOME/.config/dev-secrets/secrets.env"; set +a; prin
 for v in $(env | grep -o '^ANTHROPIC_[A-Z_]*'); do unset "$v"; done
 export BRAIN_DIR="$HOME/brain" NOTIFY_EMAIL="seth@caseproof.com" NOTIFY_FROM="noreply@sethshoultes.com"
 
+# herdos#4731: the Claude accounts already signed in on this Mac, in the order the job tries them. The first that
+# answers a one-word check writes the post; one that hits its limit mid-run hands over to the next. None answering
+# fails the run, which emails Seth. Only names and config dirs: the logins stay in each dir.
+export DAILY_BLOG_CLAUDE_ACCOUNTS="default $HOME/.claude-duet-browser $HOME/.claude-foo-browser $HOME/.claude-opal-browser $HOME/.claude-mythos"
+
 python3 scripts/daily_blog.py
 exit $?
 }
