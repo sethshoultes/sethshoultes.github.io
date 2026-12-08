@@ -54,6 +54,12 @@ DRY_RUN = os.environ.get("DRY_RUN") == "1"
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local" / "bin" / "claude"))
 CLAUDE_MODEL = "claude-opus-5-5"
 CLAUDE_TIMEOUT_S = 600
+# herdos#4731: the signed-in Claude accounts the job may write with, in order, as CLAUDE_CONFIG_DIRs separated by
+# spaces ("default" is the Mac's own login, with no CLAUDE_CONFIG_DIR). The run picks the first one that answers a
+# one-word check, and moves to the next if one hits its limit mid-run. ops/daily-blog-run.sh sets the list.
+CLAUDE_ACCOUNTS = os.environ.get("DAILY_BLOG_CLAUDE_ACCOUNTS", "default").split()
+LIMIT_RE = re.compile(r"hit your .{0,20}limit", re.I)
+ACCOUNTS: list[str] = []  # the accounts left to use; ACCOUNTS[0] writes every claude -p call
 
 # The house style every generated word is written under. A missing file stops the run
 # (fail visibly); there is no bare-prompt fallback. The per-post voice file
@@ -244,9 +250,13 @@ def house_style() -> str:
             "speaking; these set how, and who the writing serves.\n\n" + "\n\n".join(parts))
 
 
-def ask_claude(prompt: str, system: str | None = None) -> str:
-    """Write text with `claude -p` on the signed-in subscription. No API key, no fallback:
-    if the CLI is not signed in or fails, this raises and the run reports the failure.
+def account_name(account: str) -> str:
+    """The account's name for the log: its config dir's folder name, never anything read from inside it."""
+    return account if account == "default" else Path(account).name
+
+
+def _claude(account: str, prompt: str, system: str | None) -> tuple[bool, str]:
+    """One plain-text `claude -p` call on one account: (ok, the text or why it failed).
     Tools, settings and session files are off so the call is a plain text completion."""
     cmd = [CLAUDE_BIN, "-p", "--model", CLAUDE_MODEL, "--tools", "", "--no-session-persistence",
            "--setting-sources", "", "--output-format", "text"]
@@ -254,13 +264,46 @@ def ask_claude(prompt: str, system: str | None = None) -> str:
         cmd += ["--system-prompt", system]
     # An ANTHROPIC_* credential in the environment (secrets.env still exports a dead one) would win
     # over the subscription login, so the child never sees one.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_") and k != "CLAUDE_CONFIG_DIR"}
+    if account != "default":
+        env["CLAUDE_CONFIG_DIR"] = account
     res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT_S,
                          cwd=Path.home(), env=env)
     out = res.stdout.strip()
     if res.returncode != 0 or not out:
-        raise RuntimeError(f"claude -p failed ({res.returncode}): {(res.stderr or out)[:500]}")
-    return out
+        return False, f"claude -p failed ({res.returncode}): {(res.stderr.strip() or out)[:500]}"
+    return True, out
+
+
+def use_account(candidates: list[str]) -> None:
+    """Set ACCOUNTS to start at the first candidate that answers a one-word check. If none answers this
+    raises, naming each account and its reason, so the run fails (and emails) before it writes anything."""
+    tried = []
+    for i, account in enumerate(candidates):
+        ok, why = _claude(account, "Reply with the single word OK.", None)
+        if ok:
+            ACCOUNTS[:] = candidates[i:]
+            print(f"[info] claude account: {account_name(account)}")
+            return
+        tried.append(f"{account_name(account)}: {' '.join(why.split())[:200]}")
+    ACCOUNTS[:] = []
+    raise RuntimeError("no signed-in Claude account can write: " + "; ".join(tried or ["the list is empty"]))
+
+
+def ask_claude(prompt: str, system: str | None = None) -> str:
+    """Write text with `claude -p` on the signed-in subscription. No API key, and never a fallback to one:
+    an account that hits its limit mid-run hands over to the next one on the list. Any other failure,
+    or no account left, raises and the run reports the failure."""
+    if not ACCOUNTS:
+        use_account(CLAUDE_ACCOUNTS)
+    while True:
+        ok, out = _claude(ACCOUNTS[0], prompt, system)
+        if ok:
+            return out
+        if not LIMIT_RE.search(out) or len(ACCOUNTS) < 2:
+            raise RuntimeError(out)
+        print(f"[info] claude account {account_name(ACCOUNTS[0])} hit its limit; trying the next one")
+        use_account(ACCOUNTS[1:])
 
 
 def post_json(url: str, key: str, payload: dict, timeout: int) -> dict:
@@ -647,6 +690,13 @@ def main() -> int:
             print(f"[skip] post for {today} already exists: {existing_today[0].name}. "
                   f"Set FORCE_PUBLISH=1 to override.")
             return 2
+
+    # 0b. herdos#4731: pick a signed-in Claude account that can write, before any work.
+    try:
+        use_account(CLAUDE_ACCOUNTS)
+    except Exception as e:
+        report_failure("claude-account", "no signed-in Claude account can write", str(e))
+        return 1
 
     # 1. Pick idea. Priority: curated in-repo backlog -> brain warehouse ->
     # last-resort generation. The warehouse is the primary source; generation
