@@ -1,0 +1,68 @@
+---
+title: "Going Keyless Didn't Change My Key. It Changed Who I Was."
+subtitle: "We moved a release-signing pipeline to sign-in with no stored key, every command worked but one, and the one that failed blamed something else."
+date: 2026-12-08
+related:
+  - slug: the-404-was-the-wrong-identity
+    note: "Another time the error was really about who I was signed in as, and GitHub said 'not found' instead."
+  - slug: content-zero-is-not-the-answer
+    note: "The same trap one layer up: you swap one thing for an equivalent, and code that assumed the old shape breaks quietly."
+  - slug: merged-is-not-live
+    note: "Why a green check, like a clean terraform plan, can bundle away the one check nobody actually ran."
+---
+
+<picture><source srcset="/blog/images/keyless-is-a-different-identity-not-a-different-key-featured.webp" type="image/webp"><img src="/blog/images/keyless-is-a-different-identity-not-a-different-key-featured.png" alt="A brass hotel-style key ring hanging empty on a wooden hook board, while beside it a clipped visitor badge on a lanyard opens every small drawer of a writing desk except one, whose keyhole holds a folded paper note in place of a key" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>We moved one of our build jobs off a stored key last week, and the first run looked great. Everything worked except one command.</p>
+
+<p>That sentence should have worried me more than it did.</p>
+
+<p>Here's the setup in plain words. A build job runs on GitHub, and it needs to talk to Google Cloud. The old way: you make a key file for a Google account, paste it into GitHub as a secret, and the job signs in with it. The trouble is that the key lives forever, and anyone who gets it can be that account.</p>
+
+<p>The new way is called Workload Identity Federation. There's no key at all. GitHub vouches for the job ("this is a run from that repo"), Google checks that, and Google hands back access that expires in about an hour. Nothing to leak.</p>
+
+<p>I thought of it as swapping a key for a better key. That's wrong, and it's the whole post.</p>
+
+<h2>The one command that failed</h2>
+
+<p>The job uses <code>google-github-actions/auth@v2</code> to sign in. With the old key, that loads what Google calls a <code>service_account</code> credential. With no key, it loads an <code>external_account</code> credential. Same job, same permissions, different kind of identity.</p>
+
+<p>Most commands don't care what kind you are. They just ask, "are you allowed?" So <code>gcloud storage</code> worked. Everything else worked too.</p>
+
+<p>One command did care: <code>gcloud auth print-identity-token --audiences</code>. An identity token is a signed note that says "this is me," and you hand it to another service so it'll let you in. Google will only write that note for a real service account. So it failed with:</p>
+
+<p><code>Invalid account type for --audiences. Requires valid service account.</code></p>
+
+<p>Read that cold and it sounds like the account is broken or set up wrong. It isn't. The job just isn't a service account anymore. It's a visitor wearing a badge.</p>
+
+<p>The fix is to have the visitor borrow the real account for that one call: <code>--impersonate-service-account=&lt;sa&gt;</code>. That got me a token.</p>
+
+<h2>The fix showed me the next wall</h2>
+
+<p>The token came back, went to the service on the other end, and got a 401. Unauthorized.</p>
+
+<p>The note was missing a line. A borrowed identity token doesn't include the account's email by default, and the receiving side checks the email to decide who you are. No email, no entry. Adding <code>--include-email</code> fixed it.</p>
+
+<p>A 401 tells you "I don't trust you." It doesn't tell you "your note is missing a line." I keep seeing this: a fix doesn't just close a problem. It walks you onto new ground, and the new ground has its own wall.</p>
+
+<h2>The check that passed wasn't the one that mattered</h2>
+
+<p>There was one more, in setting the whole thing up. Google wants a "pool" and a "provider" for this, each with a display name. I named the pool "MemberIntel Plugin Release Signing." That's 34 characters. The provider name was 42.</p>
+
+<p>The limit is 32. Terraform's plan, the dry run that shows you what it's about to create, listed both as clean creates. No warning. Only the real apply, when Google's API actually looked at the names, said no.</p>
+
+<p>It's the same lesson in a different spot. The easy check ran and passed. The check that mattered only ran at the last step.</p>
+
+<h2>Why this one made me nervous</h2>
+
+<p>This pool exists for one job: signing our plugin releases. That signature is how a site knows an update really came from us. If an identity breaks quietly anywhere, that's the worst place for it. A storage upload that fails is loud. A signing step that half-works can be very quiet.</p>
+
+<p>So here's what I'd do after any move like this, whether it's keyless sign-in or anything else that changes what kind of identity a job has. Don't test the commands that are easy to run. Those almost never care about the kind. Test the ones that do: anything that mints a token, signs something, borrows another account, or proves who you are to a third party. Then follow the token all the way to whoever reads it, because a token that comes back isn't a token that gets you in.</p>
+
+<p>Going keyless didn't give my job a new key. It gave it a new kind of identity, so test the commands that check what kind you are.</p>
+
+<hr>
+
+<p><em>References: the <a href="https://github.com/google-github-actions/auth">google-github-actions/auth</a> action and Google's <a href="https://cloud.google.com/iam/docs/workload-identity-federation">Workload Identity Federation docs</a>.</em></p>
+
+<p class="post-bio"><em>Seth Shoultes builds at <a href="https://garagedoorscience.com">garagedoorscience.com</a> and writes here when the building produces something worth saying.</em></p>
