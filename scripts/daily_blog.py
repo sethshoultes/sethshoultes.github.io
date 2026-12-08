@@ -58,7 +58,8 @@ CLAUDE_TIMEOUT_S = 600
 # spaces ("default" is the Mac's own login, with no CLAUDE_CONFIG_DIR). The run picks the first one that answers a
 # one-word check, and moves to the next if one hits its limit mid-run. ops/daily-blog-run.sh sets the list.
 CLAUDE_ACCOUNTS = os.environ.get("DAILY_BLOG_CLAUDE_ACCOUNTS", "default").split()
-LIMIT_RE = re.compile(r"hit your .{0,20}limit", re.I)
+# Both wordings the CLI has used for an exhausted account (herdos's ops/mi-box/janitor.sh matches the same two).
+LIMIT_RE = re.compile(r"hit your .{0,20}limit|usage limit reached", re.I)
 ACCOUNTS: list[str] = []  # the accounts left to use; ACCOUNTS[0] writes every claude -p call
 
 # The house style every generated word is written under. A missing file stops the run
@@ -267,11 +268,16 @@ def _claude(account: str, prompt: str, system: str | None) -> tuple[bool, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_") and k != "CLAUDE_CONFIG_DIR"}
     if account != "default":
         env["CLAUDE_CONFIG_DIR"] = account
-    res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT_S,
-                         cwd=Path.home(), env=env)
+    try:
+        res = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT_S,
+                             cwd=Path.home(), env=env)
+    except subprocess.TimeoutExpired:
+        return False, f"claude -p timed out after {CLAUDE_TIMEOUT_S}s"
     out = res.stdout.strip()
     if res.returncode != 0 or not out:
-        return False, f"claude -p failed ({res.returncode}): {(res.stderr.strip() or out)[:500]}"
+        # Both streams: the CLI can print a sign-in warning on one and the limit line on the other.
+        why = " ".join(part for part in (res.stderr.strip(), out) if part)
+        return False, f"claude -p failed ({res.returncode}): {why[:500]}"
     return True, out
 
 

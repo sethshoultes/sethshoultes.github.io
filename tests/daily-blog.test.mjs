@@ -157,6 +157,7 @@ db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
 what, work = sys.argv[1], Path(sys.argv[2])
 db.CLAUDE_BIN = str(work / "claude")
 db.CLAUDE_ACCOUNTS = sys.argv[3:]
+db.CLAUDE_TIMEOUT_S = 1
 emails = []
 db.post_json = lambda url, key, payload, timeout: emails.append(payload) or {}
 result = {"error": None}
@@ -181,9 +182,13 @@ name="\${CLAUDE_CONFIG_DIR##*/}"; [ -n "\${CLAUDE_CONFIG_DIR:-}" ] || name=defau
 n=$(cat "$dir/calls" 2>/dev/null | wc -l | tr -d ' ')
 echo x >> "$dir/calls"
 echo "$name" >> "$WORK/log"
+# The no-API-key rule: every run sets ANTHROPIC_API_KEY for the driver, and the child must never see it.
+if env | grep -q '^ANTHROPIC_'; then echo "saw an ANTHROPIC_ variable"; exit 1; fi
 case "$(cat "$dir/mode")" in
   ok) echo "text from $name" ;;
   ok-once) if [ "$n" = 0 ]; then echo OK; else echo "You've hit your 5-hour limit · resets 12:10pm"; exit 1; fi ;;
+  ok-once-reached) if [ "$n" = 0 ]; then echo OK; else echo "Warning: this sign-in ends soon" >&2; echo "Claude usage limit reached|1765000000"; exit 1; fi ;;
+  hang) exec sleep 10 ;;
   ok-broken) if [ "$n" = 0 ]; then echo OK; else echo "API Error: 500 overloaded" >&2; exit 1; fi ;;
   limit) echo "You've hit your weekly limit · resets Dec 11 at 6pm"; exit 1 ;;
   *) echo "Not logged in · Please run /login"; exit 1 ;;
@@ -204,7 +209,7 @@ function accounts(what, modes) {
     const r = spawnSync('python3', ['-I', '-c', ACCOUNT_DRIVER, what, dir, ...list], {
       encoding: 'utf8',
       env: { PATH: `${dir}:${process.env.PATH}`, HOME: process.env.HOME, WORK: dir, RESEND_API_KEY: 'resend-test',
-             CLAUDE_CONFIG_DIR: join(dir, 'not-on-the-list') },
+             CLAUDE_CONFIG_DIR: join(dir, 'not-on-the-list'), ANTHROPIC_API_KEY: 'anthropic-test' },
     });
     assert.equal(r.status, 0, r.stderr);
     const res = JSON.parse(r.stdout.trim().split('\n').pop());
@@ -235,6 +240,20 @@ test('an account that hits its limit mid-run hands the call to the next account'
   assert.equal(error, null);
   assert.deepEqual(texts, ['text from .claude-two', 'text from .claude-two']);
   assert.deepEqual(log, ['.claude-one', '.claude-one', '.claude-two', '.claude-two', '.claude-two']);
+});
+
+test('"usage limit reached" mid-run also hands over, even with a sign-in warning on the other stream', () => {
+  const { error, texts, log } = accounts('ask', [['.claude-one', 'ok-once-reached'], ['.claude-two', 'ok']]);
+  assert.equal(error, null);
+  assert.deepEqual(texts, ['text from .claude-two', 'text from .claude-two']);
+  assert.deepEqual(log, ['.claude-one', '.claude-one', '.claude-two', '.claude-two', '.claude-two']);
+});
+
+test('a check that times out moves on to the next account', () => {
+  const { error, texts, log } = accounts('ask', [['.claude-one', 'hang'], ['.claude-two', 'ok']]);
+  assert.equal(error, null);
+  assert.deepEqual(texts, ['text from .claude-two', 'text from .claude-two']);
+  assert.deepEqual(log, ['.claude-one', '.claude-two', '.claude-two', '.claude-two']);
 });
 
 test('a failure that is not a limit is not retried on another account', () => {
