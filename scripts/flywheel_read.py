@@ -143,7 +143,7 @@ def merged_cli(tmp: Path) -> Path | None:
             raise RuntimeError((r.stderr.decode("utf-8", "replace").strip().splitlines() or [f"exit {r.returncode}"])[0])
         with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tar:
             tar.extractall(tmp, filter="data")
-    except (OSError, subprocess.TimeoutExpired, tarfile.TarError, RuntimeError) as e:
+    except (OSError, subprocess.TimeoutExpired, tarfile.TarError, RuntimeError, TypeError) as e:  # TypeError: a Python before 3.12 has no extraction filter
         print(f"[warn] flywheel: no flywheel.py from {repo} origin/main ({e}); memory skipped")
         return None
     return tmp / "bin" / "flywheel.py"
