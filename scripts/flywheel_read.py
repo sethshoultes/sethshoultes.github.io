@@ -11,8 +11,13 @@ Once a week, before Tuesday's post:
      `source: flywheel` and `predecessor: <post>`. The daily blog takes the newest warehouse idea, so the next post
      comes from what readers did.
 
+  4. Write the same week to AI With Me memory through ai-with-me-dev's bin/flywheel.py: `worked` for the top posts and
+     `idea add` for each idea added in step 3. A memory failure is a [warn] and never changes the exit code.
+
 ENV: CLOUDFLARE_ANALYTICS_API_TOKEN (read only here, never printed). BRAIN_DIR, REPO_ROOT as in daily_blog.py.
 FLYWHEEL_TOP (default 2): how many follow-up ideas a week. DRY_RUN=1 writes nothing.
+FLYWHEEL_MEMORY_POSTS (default 5): how many top posts go to memory. FLYWHEEL_PY (default
+~/projects/ai-with-me-dev/bin/flywheel.py): the memory CLI, which handles its own sign-in.
 Exit 0 on success, 1 when the numbers could not be read (nothing is written then).
 """
 from __future__ import annotations
@@ -20,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -35,6 +41,8 @@ TOKEN_ENV = "CLOUDFLARE_ANALYTICS_API_TOKEN"
 FLYWHEEL_DIR = db.BRAIN_DIR / "flywheel"
 TOP = int(os.environ.get("FLYWHEEL_TOP", "2"))
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
+MEMORY_POSTS = int(os.environ.get("FLYWHEEL_MEMORY_POSTS", "5"))
+SITE_URL = "https://sethshoultes.com"
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 QUERY = ("query($a:String!,$t:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){"
          "paths:rumPageloadEventsAdaptiveGroups(filter:{siteTag:$t,datetime_geq:$s,datetime_lt:$e},limit:200,"
@@ -118,6 +126,34 @@ def warehouse_file(idea: dict, predecessor: str, today: date) -> str:
             f"## Possible angles / structures\n\n{angles or '1. Answer the question the first post leaves open.'}\n")
 
 
+def write_memory(rows: list, ideas: list, today: date) -> int:
+    """Write the week to AI With Me memory through flywheel.py. Returns how many notes were written; never raises."""
+    cli = Path(os.environ.get("FLYWHEEL_PY", "~/projects/ai-with-me-dev/bin/flywheel.py")).expanduser()
+    if not cli.is_file():
+        print(f"[warn] flywheel: no {cli}; memory skipped")
+        return 0
+    calls = []
+    for visits, _loads, _prev, _slug, post, path in rows[:MEMORY_POSTS]:
+        calls.append(["worked", SITE_URL + path, "--title", db._post_meta(post)["title"], "--views", str(visits)])
+    for slug, idea in ideas:
+        calls.append(["idea", "add", idea.get("title") or idea["slug"],
+                      "--why", f"a follow-up to /blog/{slug}, one of the most read posts the week of {today}",
+                      "--from", f"{SITE_URL}/blog/{slug}/"])
+    written = 0
+    for args in calls:
+        try:
+            r = subprocess.run([sys.executable, str(cli), *args], capture_output=True, text=True, timeout=60)
+        except (subprocess.TimeoutExpired, OSError) as e:
+            print(f"[warn] flywheel: memory {args[0]}: {type(e).__name__}")
+            continue
+        if r.returncode != 0:
+            first = (r.stderr.strip().splitlines() or [f"exit {r.returncode}"])[0]
+            print(f"[warn] flywheel: memory {args[0]}: {first}")
+            continue
+        written += 1
+    return written
+
+
 def main() -> int:
     token = os.environ.get(TOKEN_ENV)
     if not token:
@@ -139,12 +175,12 @@ def main() -> int:
         post = post_for(path)
         if post:
             prev = before["paths"].get(path, (0, 0))[1]
-            rows.append((visits, loads, prev, db._post_meta(post)["slug"], post))
+            rows.append((visits, loads, prev, db._post_meta(post)["slug"], post, path))
     rows.sort(key=lambda r: (-r[0], -r[1]))
-    total = sum(v for v, *_ in rows)
+    total = sum(r[0] for r in rows)
 
     ideas, done = [], followed_up()
-    for visits, loads, _, slug, post in rows:
+    for visits, loads, _, slug, post, _path in rows:
         if len(ideas) >= TOP:
             break
         if slug in done:
@@ -162,7 +198,7 @@ def main() -> int:
     lines = [f"# What worked: the week to {today}", "", f"sethshoultes.com, Cloudflare Web Analytics, {today - timedelta(days=7)} to {today}.",
              f"Blog visits this week: {total}. Posts read: {len(rows)}.", "", "| Post | Visits | Page loads | Visits the week before |",
              "|---|---:|---:|---:|"]
-    lines += [f"| /blog/{slug} | {v} | {l} | {p} |" for v, l, p, slug, _ in rows[:15]]
+    lines += [f"| /blog/{slug} | {v} | {l} | {p} |" for v, l, p, slug, _, _path in rows[:15]]
     lines += ["", "Where readers came from (page loads): " + ", ".join(f"{h} {c}" for h, c in week["refs"]), "",
               "Follow-up ideas added to the post warehouse:"]
     lines += [f"- {idea['slug']} (after /blog/{slug}): {idea['claim'].strip()}" for slug, idea in ideas] or ["- none"]
@@ -175,6 +211,7 @@ def main() -> int:
     for slug, idea in ideas:
         (db.WAREHOUSE_DIR / f"{idea['slug']}.md").write_text(warehouse_file(idea, slug, today), encoding="utf-8")
     print(f"[done] flywheel: note {FLYWHEEL_DIR / f'{today}.md'}, {len(ideas)} idea(s) added")
+    print(f"[done] flywheel: {write_memory(rows, ideas, today)} memory note(s) written")
     return 0
 
 

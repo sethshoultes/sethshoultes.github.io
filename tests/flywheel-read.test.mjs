@@ -45,7 +45,15 @@ pick = fw.db.pick_warehouse_idea()
 print(json.dumps({"rc": rc, "asked": len(asked), "pick": pick and pick["slug"]}))
 `;
 
-function run(mode, { followedUp = false } = {}) {
+// A stand-in for ai-with-me-dev's bin/flywheel.py: logs its argv as one JSON line, exits 0 (or 1 with a stderr line).
+const FAKE_CLI = (log, fail) => `import json, sys
+open(${JSON.stringify(log)}, "a").write(json.dumps(sys.argv[1:]) + "\\n")
+if ${fail ? 'True' : 'False'}:
+    print("run flywheel.py connect first", file=sys.stderr)
+    sys.exit(1)
+`;
+
+function run(mode, { followedUp = false, memory = 'ok', dry = false, top = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'flywheel-'));
   try {
     const posts = join(dir, '_posts'), wh = join(dir, 'brain', 'post-warehouse');
@@ -57,10 +65,14 @@ function run(mode, { followedUp = false } = {}) {
     if (followedUp) {
       writeFileSync(join(wh, 'already.md'), '---\nslug: already\nstatus: published\ndate_added: 2026-11-01\nsource: flywheel\npredecessor: alpha\n---\n\n## Claim\n\nDone before.\n');
     }
+    const log = join(dir, 'memory.log'), cli = join(dir, 'flywheel-fake.py');
+    writeFileSync(cli, FAKE_CLI(log, memory === 'fail'));
     const r = spawnSync('python3', ['-I', '-c', DRIVER, mode, dir], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH, HOME: process.env.HOME, BRAIN_DIR: join(dir, 'brain'), REPO_ROOT: dir,
-             CLOUDFLARE_ANALYTICS_API_TOKEN: mode === 'no-token' ? '' : 'cf-test' },
+             CLOUDFLARE_ANALYTICS_API_TOKEN: mode === 'no-token' ? '' : 'cf-test',
+             FLYWHEEL_PY: memory === 'missing' ? join(dir, 'nope.py') : cli,
+             ...(dry ? { DRY_RUN: '1' } : {}), ...(top ? { FLYWHEEL_MEMORY_POSTS: String(top) } : {}) },
     });
     assert.equal(r.status, 0, r.stderr);
     const res = JSON.parse(r.stdout.trim().split('\n').pop());
@@ -68,7 +80,8 @@ function run(mode, { followedUp = false } = {}) {
     const notes = existsSync(fwDir) ? readdirSync(fwDir) : [];
     const note = notes.length ? readFileSync(join(fwDir, notes[0]), 'utf8') : null;
     const ideas = readdirSync(wh).filter((f) => f.startsWith('follow-up')).map((f) => readFileSync(join(wh, f), 'utf8'));
-    return { ...res, note, ideas, stdout: r.stdout, stderr: r.stderr };
+    const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
+    return { ...res, note, ideas, calls, stdout: r.stdout, stderr: r.stderr };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -120,4 +133,50 @@ test('numbers that cannot be read stop the read before anything is written', () 
     assert.equal(ideas.length, 0);
     assert.equal(asked, 0, `${mode}: claude is never asked`);
   }
+});
+
+test('memory: worked is called for the top posts with the path readers used, the title and the visits, never clicks or replies', () => {
+  const { calls, stdout } = run('ok');
+  const worked = calls.filter((c) => c[0] === 'worked');
+  assert.deepEqual(worked, [
+    ['worked', 'https://sethshoultes.com/blog/alpha', '--title', 'alpha', '--views', '30'],
+    ['worked', 'https://sethshoultes.com/blog/beta', '--title', 'beta', '--views', '18'],
+    ['worked', 'https://sethshoultes.com/blog/gamma', '--title', 'gamma', '--views', '5'],
+  ]);
+  assert.ok(!calls.flat().some((a) => a === '--clicks' || a === '--replies'));
+  assert.match(stdout, /\[done\] flywheel: 5 memory note\(s\) written/);
+  assert.equal(run('ok', { top: 1 }).calls.filter((c) => c[0] === 'worked').length, 1);
+});
+
+test('memory: idea add is called once per warehouse idea with the why and the from', () => {
+  const { calls } = run('ok');
+  const adds = calls.filter((c) => c[0] === 'idea');
+  assert.equal(adds.length, 2);
+  const today = new Date().toLocaleDateString('en-CA');
+  for (const [i, slug] of [[1, 'alpha'], [2, 'beta']]) {
+    assert.deepEqual(adds[i - 1], ['idea', 'add', `Follow up ${i}`,
+      '--why', `a follow-up to /blog/${slug}, one of the most read posts the week of ${today}`,
+      '--from', `https://sethshoultes.com/blog/${slug}/`]);
+  }
+});
+
+test('memory: DRY_RUN calls nothing', () => {
+  assert.equal(run('ok', { dry: true }).calls.length, 0);
+});
+
+test('memory: a failing flywheel.py leaves exit 0, the note and the warehouse files, and warns', () => {
+  const { rc, note, ideas, stdout } = run('ok', { memory: 'fail' });
+  assert.equal(rc, 0);
+  assert.ok(note);
+  assert.equal(ideas.length, 2);
+  assert.match(stdout, /\[warn\] flywheel: memory worked: run flywheel\.py connect first/);
+  assert.match(stdout, /0 memory note\(s\) written/);
+});
+
+test('memory: a missing FLYWHEEL_PY warns and skips, the read still succeeds', () => {
+  const { rc, note, calls, stdout } = run('ok', { memory: 'missing' });
+  assert.equal(rc, 0);
+  assert.ok(note);
+  assert.equal(calls.length, 0);
+  assert.match(stdout, /\[warn\] flywheel: no .*nope\.py; memory skipped/);
 });
