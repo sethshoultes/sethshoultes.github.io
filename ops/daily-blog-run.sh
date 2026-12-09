@@ -31,7 +31,8 @@ export DAILY_BLOG_CLAUDE_ACCOUNTS="default $HOME/.claude-duet-browser $HOME/.cla
 
 # ai-with-me-dev#383: on Tuesdays, the content flywheel's weekly read runs first. It writes the week's numbers per post
 # to ~/brain/flywheel/ and adds follow-up ideas for the most read posts to the post warehouse, which this run then
-# reads. A failed read is logged and never stops the post.
+# reads. It also writes the same week to AI With Me memory through ai-with-me-dev's bin/flywheel.py. A failed read
+# is logged and never stops the post.
 if [ "$(date +%u)" = 2 ]; then
   python3 scripts/flywheel_read.py || echo "[warn] flywheel read failed; posting anyway" >&2
 fi
