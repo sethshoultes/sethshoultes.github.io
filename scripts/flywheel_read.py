@@ -16,17 +16,21 @@ Once a week, before Tuesday's post:
 
 ENV: CLOUDFLARE_ANALYTICS_API_TOKEN (read only here, never printed). BRAIN_DIR, REPO_ROOT as in daily_blog.py.
 FLYWHEEL_TOP (default 2): how many follow-up ideas a week. DRY_RUN=1 writes nothing.
-FLYWHEEL_MEMORY_POSTS (default 5): how many top posts go to memory. FLYWHEEL_PY (default
-~/projects/ai-with-me-dev/bin/flywheel.py): the memory CLI, which handles its own sign-in.
+FLYWHEEL_MEMORY_POSTS (default 5): how many top posts go to memory. AIWM_REPO (default ~/projects/ai-with-me-dev): the
+clone whose origin/main flywheel.py runs, unpacked fresh each time. FLYWHEEL_PY: a CLI to use instead (tests).
+flywheel.py handles its own sign-in.
 Exit 0 on success, 1 when the numbers could not be read (nothing is written then).
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
@@ -126,32 +130,64 @@ def warehouse_file(idea: dict, predecessor: str, today: date) -> str:
             f"## Possible angles / structures\n\n{angles or '1. Answer the question the first post leaves open.'}\n")
 
 
-def write_memory(rows: list, ideas: list, today: date) -> int:
-    """Write the week to AI With Me memory through flywheel.py. Returns how many notes were written; never raises."""
-    cli = Path(os.environ.get("FLYWHEEL_PY", "~/projects/ai-with-me-dev/bin/flywheel.py")).expanduser()
-    if not cli.is_file():
-        print(f"[warn] flywheel: no {cli}; memory skipped")
-        return 0
-    calls = []
-    for visits, _loads, _prev, _slug, post, path in rows[:MEMORY_POSTS]:
-        calls.append(["worked", SITE_URL + path, "--title", db._post_meta(post)["title"], "--views", str(visits)])
-    for slug, idea in ideas:
-        calls.append(["idea", "add", idea.get("title") or idea["slug"],
-                      "--why", f"a follow-up to /blog/{slug}, one of the most read posts the week of {today}",
-                      "--from", f"{SITE_URL}/blog/{slug}/"])
-    written = 0
-    for args in calls:
-        try:
-            r = subprocess.run([sys.executable, str(cli), *args], capture_output=True, text=True, timeout=60)
-        except (subprocess.TimeoutExpired, OSError) as e:
-            print(f"[warn] flywheel: memory {args[0]}: {type(e).__name__}")
-            continue
+def merged_cli(tmp: Path) -> Path | None:
+    """ai-with-me-dev's flywheel.py and aiwm_client.py as merged on its origin/main, unpacked into `tmp`, so the run uses
+    what is merged without touching the clone's checkout (Seth's clone sits on whatever it was last on). A failed fetch
+    falls back to the origin/main already fetched. None, with a [warn], when there is no such clone or file."""
+    repo = Path(os.environ.get("AIWM_REPO", "~/projects/ai-with-me-dev")).expanduser()
+    try:
+        subprocess.run(["git", "-C", str(repo), "fetch", "-q", "origin", "main"], capture_output=True, timeout=60)
+        r = subprocess.run(["git", "-C", str(repo), "archive", "origin/main", "bin/flywheel.py", "bin/aiwm_client.py"],
+                           capture_output=True, timeout=60)
         if r.returncode != 0:
-            first = (r.stderr.strip().splitlines() or [f"exit {r.returncode}"])[0]
-            print(f"[warn] flywheel: memory {args[0]}: {first}")
-            continue
-        written += 1
-    return written
+            raise RuntimeError((r.stderr.decode("utf-8", "replace").strip().splitlines() or [f"exit {r.returncode}"])[0])
+        with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tar:
+            tar.extractall(tmp, filter="data")
+    except (OSError, subprocess.TimeoutExpired, tarfile.TarError, RuntimeError) as e:
+        print(f"[warn] flywheel: no flywheel.py from {repo} origin/main ({e}); memory skipped")
+        return None
+    return tmp / "bin" / "flywheel.py"
+
+
+def write_memory(rows: list, ideas: list, today: date) -> tuple[int, int]:
+    """Write the week to AI With Me memory through flywheel.py: (saved, queued); never raises. A call counts as saved only
+    when flywheel.py says exactly "saved"; "queued, not saved yet" (the service holds it for Seth's computer) is counted
+    apart and warned about, since recall won't find it until it lands. Values go as --name=value and the idea after
+    "--", so text that starts with a dash is never read as an option. A rerun the same week saves each post's note again;
+    the job runs once a Tuesday."""
+    with tempfile.TemporaryDirectory() as tmp:
+        cli = Path(os.environ["FLYWHEEL_PY"]).expanduser() if os.environ.get("FLYWHEEL_PY") else merged_cli(Path(tmp))
+        if cli is None:
+            return 0, 0
+        if not cli.is_file():
+            print(f"[warn] flywheel: no {cli}; memory skipped")
+            return 0, 0
+        calls = []
+        for visits, _loads, _prev, _slug, post, path in rows[:MEMORY_POSTS]:
+            calls.append(["worked", SITE_URL + path, f"--title={db._post_meta(post)['title']}", f"--views={visits}"])
+        for slug, idea in ideas:
+            calls.append(["idea", "add", f"--why=a follow-up to /blog/{slug}, one of the most read posts the week of {today}",
+                          f"--from={SITE_URL}/blog/{slug}/", "--", idea.get("title") or idea["slug"]])
+        saved = queued = 0
+        for args in calls:
+            what = " ".join(args[:2]) if args[0] == "idea" else args[0]
+            try:
+                r = subprocess.run([sys.executable, str(cli), *args], capture_output=True, text=True, timeout=60)
+            except (subprocess.TimeoutExpired, OSError) as e:
+                print(f"[warn] flywheel: memory {what}: {type(e).__name__}")
+                continue
+            if r.returncode != 0:
+                print(f"[warn] flywheel: memory {what}: {(r.stderr.strip().splitlines() or [f'exit {r.returncode}'])[0]}")
+                continue
+            said = r.stdout.strip().splitlines()
+            if said == ["saved"]:
+                saved += 1
+            elif said and said[0].startswith("queued"):
+                queued += 1
+                print(f"[warn] flywheel: memory {what}: {said[0]}")
+            else:
+                print(f"[warn] flywheel: memory {what}: unexpected answer {said[:1]}")
+        return saved, queued
 
 
 def main() -> int:
@@ -211,7 +247,8 @@ def main() -> int:
     for slug, idea in ideas:
         (db.WAREHOUSE_DIR / f"{idea['slug']}.md").write_text(warehouse_file(idea, slug, today), encoding="utf-8")
     print(f"[done] flywheel: note {FLYWHEEL_DIR / f'{today}.md'}, {len(ideas)} idea(s) added")
-    print(f"[done] flywheel: {write_memory(rows, ideas, today)} memory note(s) written")
+    saved, queued = write_memory(rows, ideas, today)
+    print(f"[done] flywheel: memory {saved} saved, {queued} queued (not saved yet)")
     return 0
 
 
