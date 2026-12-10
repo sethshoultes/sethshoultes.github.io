@@ -595,14 +595,33 @@ def comment_spans(text, suffix):
     return out
 
 
-def _public_comments(root, f):
+def _served_step(root, folder):
+    """Whether one of the site's workflows runs the comment rule on `folder` after its build: `site_check.py --served <folder>`."""
+    step = re.compile(rf"site_check\.py\s+--served\s+{re.escape(folder)}(?=\s|$)", re.M)
+    for wf in sorted((root / ".github/workflows").glob("*.y*ml")):
+        text, err = _text(wf)
+        if not err and text and step.search(text):
+            return True
+    return False
+
+
+def _public_comments(root, f, served=False):
     """site-kit#735: every pane name or internal issue reference in a comment of a file the site serves, by file and line. Only
-    for a site that names the folder it serves as "public_comments": a built site's sources are not what a browser gets."""
+    for a site that names the folder it serves as "public_comments": a built site's sources are not what a browser gets. A built
+    folder (anything but ".") is read where it exists. Site-check CI does not build, so there it may be missing only when a
+    workflow runs `site_check.py --served <folder>` after the site's own build, on the bytes it publishes. `served` is that run:
+    there the folder must exist."""
     if "public_comments" not in f:
         return []
-    base = root / f["public_comments"]
+    folder = f["public_comments"]
+    base = root / folder
     if not base.is_dir():
-        return [f'.sitekit/features.json "public_comments" folder "{f["public_comments"]}" does not exist (site-kit#735)']
+        if served:
+            return [f'--served: "{folder}" does not exist; run it after the build that writes it (site-kit#735)']
+        if _served_step(root, folder):
+            return []
+        return [f'.sitekit/features.json "public_comments" folder "{folder}" does not exist. For a built folder, add a step after '
+                f'the build in the site\'s deploy workflow: python3 -I .sitekit/site_check.py --served {folder} (site-kit#735)']
     problems, walk_errors = [], []
     for dirpath, dirnames, filenames in os.walk(base, onerror=walk_errors.append):
         here = pathlib.Path(dirpath)
@@ -907,7 +926,7 @@ def check(root, catalog, site=None):
     problems += _cast(root, f)
     problems += _committed_build(root, f)
     problems += _public_comments(root, f)
-    baseline =reg.get("baseline") if isinstance(reg.get("baseline"), dict) else {}
+    baseline = reg.get("baseline") if isinstance(reg.get("baseline"), dict) else {}
     approved = {(a.get("ref"), a.get("kind"), a.get("name")) for a in (reg.get("approved") if isinstance(reg.get("approved"), list) else []) if isinstance(a, dict)}
     listed = {(e["kind"], e["name"]): e for e in f.get("site_only", [])}
     seen = set()
@@ -1041,6 +1060,18 @@ def main(argv):
             return argv[i + 1] if i + 1 < len(argv) and not argv[i + 1].startswith("--") else ""
         return None
     cat_path, repo, root = arg("--catalog"), arg("--repo"), arg("--root")
+    served = arg("--served")
+    if served is not None:
+        # site-kit#735: only the comment rule, on the folder a deploy is about to publish, after the site's build
+        if cat_path is not None or repo is not None or "--brain" in argv or root == "" or not served or served.startswith("/") \
+                or ".." in pathlib.PurePosixPath(served).parts:
+            print("usage: site_check.py --served DIR [--root DIR]   (the built folder the deploy publishes, relative to the site)")
+            return 2
+        problems = _public_comments(pathlib.Path(root or "."), {"public_comments": served}, served=True)
+        for p in problems:
+            print(f"FAIL {p}")
+        print("site_check --served: " + ("OK" if not problems else f"{len(problems)} problem(s): a served file is public (site-kit#735)."))
+        return 1 if problems else 0
     if "--brain" in argv and (cat_path is not None or repo is not None):
         print("usage: site_check.py --brain [--root DIR] runs only the brain checks; with --catalog or --repo, run the full check without --brain")
         return 2
@@ -1053,6 +1084,7 @@ def main(argv):
     if not cat_path or not repo or root == "":
         print("usage: site_check.py --catalog catalog.json --repo owner/name [--root DIR]   (--repo names the site from the catalog's registry; CI passes $GITHUB_REPOSITORY)")
         print("       site_check.py --brain [--root DIR]   (only SOUL.md, its style guide and readable memory names, for a site with no catalog entry)")
+        print("       site_check.py --served DIR [--root DIR]   (only the comment rule, on a built folder, after the deploy's build)")
         return 2
     try:
         catalog = json.loads(pathlib.Path(cat_path).read_text())

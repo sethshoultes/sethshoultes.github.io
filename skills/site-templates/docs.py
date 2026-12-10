@@ -531,13 +531,14 @@ SEARCH = """// The docs library's search: same origin, no third party, no cookie
 STYLE = '/* The docs library: the search in the content column, each hint under its title, quieter. Linked only\n   from the docs pages, so every other page, and every site with no docs, is unchanged. */\n.docs-search label { display: block; font-weight: 700; margin-bottom: .35rem; }\n.docs-search input { width: 100%; max-width: 32rem; font: inherit; padding: .5rem .75rem; border: 2px solid var(--st-ink); border-radius: .25rem; background: var(--st-ground); color: var(--st-ink); }\n.docs-search input:focus-visible { outline: 3px solid var(--st-accent); outline-offset: 2px; }\n.docs-search-band { padding-bottom: .5rem; }\n.docs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }\n.docs-list [data-doc][hidden] { display: none; }\n.docs-list h3 { font-size: 1.15rem; }\n.docs-list [data-doc] { position: relative; }\n.docs-list h3 a { text-decoration: none; }\n.docs-list h3 a:hover, .docs-list h3 a:focus-visible { text-decoration: underline; }\n.docs-list h3 a::after { content: \"\"; position: absolute; inset: 0; }\n/* A doc is a group, and a group centres its content by padding each side half the window\'s spare width (blocks.css). A\n   max-width on top of that padding left a 480px column hugging the left at 1280 and 0px at 1900, so the\n   doc keeps the full width and centres a 42rem reading column with the same padding. */\n.doc { max-width: none; padding-inline: max(1rem, calc((100% - 42rem) / 2)); }\n.doc-hint, .doc-meta, .docs-count { color: var(--st-muted); }\n.doc-meta { font-size: .875rem; margin-top: -1rem; }\n/* The figures of a doc: a caption reads as a caption, under its figure with room\n   before the next step. A hero with art follows the kit rule in render.py. */\n.doc figure { margin: 1.5rem 0 1.75rem; }\n.doc figcaption { margin-top: .5rem; font-size: .85rem; font-style: italic; color: var(--st-muted); text-align: center; }\n/* A long name in inline code (a scoped package, a path) wraps inside its card instead of running past it on a phone. */\n.doc code { overflow-wrap: anywhere; }\n'
 
 
-KB_STYLE = ('/* A KB source\'s tables and code blocks, only in a site whose docs are a KB: each scrolls on its own on\n'
-            '   a phone, never the page. */\n'
+KB_STYLE = ('/* A KB source\'s tables and code blocks, only in a site whose docs are a KB: a wide table scrolls on its own\n'
+            '   on a phone, never the page, and code wraps. */\n'
             '.doc .wp-block-table { overflow-x: auto; margin: 1.5rem 0; }\n'
             '.doc table { border-collapse: collapse; width: 100%; }\n'
             '.doc th, .doc td { text-align: left; vertical-align: top; padding: .5rem .75rem; border-bottom: 1px solid var(--st-muted); }\n'
             '.doc pre { overflow-x: auto; padding: .75rem 1rem; border: 1px solid var(--st-muted); border-radius: .25rem; }\n'
-            '.doc pre code { overflow-wrap: normal; }\n')
+            '/* A long command wraps inside its box instead of hiding its end past the edge; copying it still gives one line. */\n'
+            '.doc pre code { white-space: pre-wrap; overflow-wrap: anywhere; }\n')
 
 
 def head(lib, path):
