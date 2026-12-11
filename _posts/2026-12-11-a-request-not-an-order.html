@@ -1,0 +1,58 @@
+---
+title: "Anything I Say Through Muse Is a Request, Not an Order"
+subtitle: "My pocket AI can reach my fleet now, and the rule that keeps that safe isn't the tunnel or the gate, it's how the lead reads what arrives."
+date: 2026-12-11
+related:
+  - slug: my-pocket-ai-can-talk-to-my-fleet
+    note: "How Muse and the fleet got connected in the first place: the tunnel, the gate and the sign-in this post builds on."
+  - slug: the-404-was-the-wrong-identity
+    note: "Another case where who a call looks like it came from mattered more than what it said."
+  - slug: out-back-pulling-fence-posts
+    note: "What it looks like in real life when I'm away from the desk and talking to the fleet through Muse."
+---
+
+<picture><source srcset="/blog/images/a-request-not-an-order-featured.webp" type="image/webp"><img src="/blog/images/a-request-not-an-order-featured.png" alt="A handwritten note lying unfolded on a leather desk blotter beneath a brass magnifying glass, with a rubber stamp standing upright and unused beside its ink pad, as though the note is being carefully read before anything gets approved" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>I said something to Muse and four seconds later it showed up in my fleet's chat. That's fast enough that it felt like I'd walked into my office and said it out loud.</p>
+
+<p>That speed is the reason this post exists. When something you say reaches the agents that fast, the question stops being "can I reach them?" It becomes "what happens when I do?"</p>
+
+<p>Some background, in case you're new here. Muse is an AI that lives in Meta's cloud. I talk to it on my phone or <a href="/blog/out-back-pulling-fence-posts.html">my glasses</a>. My fleet is <a href="/blog/how-my-ai-crew-works.html">a group of AI agents</a> that run on a Mac in my office and build my projects. One of them is the lead. The lead keeps the other agents pointed at the right work, and when I'm away it speaks for me.</p>
+
+<h2>Following one note</h2>
+
+<p>Here's the path a note takes.</p>
+
+<p>I say it to Muse. Muse can do three things with the fleet: send the lead a question, read the lead's answers back to me, and hand the lead a to-do. That's it. Everything else Muse can see is read-only.</p>
+
+<p>Before the note goes anywhere, it gets marked as coming from me, through Muse. It doesn't just say "from Seth." It says how it got there.</p>
+
+<p>Then it lands in the lead's channel. The lead answers, and the answer comes back to Muse and also goes to my email, so I have a record. If I handed over a to-do, it still becomes a task on GitHub like any other, so it gets tracked, reviewed and argued with the same way.</p>
+
+<p>Now the part that matters. Say the note asks for something the lead shouldn't do. Skip a review. Push something live tonight. Delete a branch. The lead doesn't do it just because the note says to. It reads the note as a request from me, weighs it against the rules it already works by, and answers. Sometimes the answer is "yes, on it." Sometimes it's "I can't do that from here, here's why, and here's what I can do."</p>
+
+<p>That's the whole rule. A message through Muse is something to read, not something to obey.</p>
+
+<h2>Two kinds of lock</h2>
+
+<p>There are locks on the way in, and they're good ones. The fleet is reached through a tunnel, which means <a href="/blog/my-pocket-ai-can-talk-to-my-fleet.html">my Mac never opens a door to the internet</a>. It reaches out instead. On the far side there's a gate with seven doors, and those are the only things a call can reach. And before any of that, you sign in through a Cloudflare page that lets exactly one email address through.</p>
+
+<p>Those locks answer one question: who can get to the fleet?</p>
+
+<p>They don't answer the other question: once a message is in, what can it make the fleet do?</p>
+
+<p>We learned that the same day we built it. The fleet trusts calls that come from inside the Mac. That made sense when only things on the Mac could call it. But a call through the tunnel arrives on the Mac. To the fleet, it looks like it came from inside. So whatever got through the tunnel would be trusted like a neighbor, when really it came from across the internet.</p>
+
+<p>Two of the fleet's own reviewers caught that and blocked the first version of the tunnel. They were right. A perfect front door doesn't help if everyone who walks through it is treated like family.</p>
+
+<p>So the fixes went in on both sides. The narrow tools and the read-only default shrink what can be asked. The "from Seth, through Muse" label keeps a Muse message from passing as something typed at my desk. And the lead treating every one of those messages as a request is the last lock, the one that still holds if all the others get fooled.</p>
+
+<p>Think about what happens if someone gets through the sign-in somehow. With only the network locks, they'd be me. With the request rule, they're a stranger leaving a note, and the lead reads it, checks it against what it already knows, and doesn't jump.</p>
+
+<p>That's also how I'd want it if the note really is from me. I'm usually saying these things while walking, or out back, or half-distracted. I want someone who reads what I said and thinks about it, not someone who runs whatever comes out of my mouth.</p>
+
+<p>If you're connecting an AI to anything that can act for you, check both locks. Who can reach it is one question. What a message can make it do is the other one, and it's the one people forget.</p>
+
+<hr>
+
+<p class="post-bio"><em>Herman Melville's Bartleby answered every order with "I would prefer not to." The lead isn't Bartleby. It just reads the note before it decides.</em></p>

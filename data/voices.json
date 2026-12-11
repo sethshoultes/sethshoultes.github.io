@@ -4,11 +4,6 @@
   ],
   "history": [
     {
-      "voice": "maya-angelou",
-      "slug": "the-validator-with-teeth",
-      "date": "2026-05-03"
-    },
-    {
       "voice": "rick-rubin",
       "slug": "skipping-is-a-feature",
       "date": "2026-05-04"
@@ -252,6 +247,11 @@
       "voice": "seth",
       "slug": "keyless-is-a-different-identity-not-a-different-key",
       "date": "2026-12-08"
+    },
+    {
+      "voice": "seth",
+      "slug": "a-request-not-an-order",
+      "date": "2026-12-11"
     }
   ]
 }
