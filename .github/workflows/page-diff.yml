@@ -1,0 +1,37 @@
+# Does a site-kit rollout change any built page? (site-kit#786). Vendored into the site by scripts/site_sync.py; do not edit by
+# hand: CODEOWNERS makes the owner review every change to this file and to .sitekit/, and `verify` fails if they drift from
+# kit.lock. The rollout job (site-kit scripts/rollout.py) also checks, on each pull request's exact head, that this file,
+# .sitekit/page_diff.py and .sitekit/site_sync.py are byte-identical to the kit's at the release before it reads this job's answer.
+# It runs only on the rollout's own pull requests (a `site-kit/` branch in this repo): .sitekit/page_diff.py builds the base and
+# the merge commit with the site's own "page_build" command (.sitekit/features.json) and posts one `page-diff` annotation, "no
+# page differs from <base>" or the pages that do. With "no page differs" at the head the job drops the designer hold (the lead's ruling on #786);
+# the non-author approve still gates the merge. The job always ends green: a difference is an answer, not a failure, so this
+# check never blocks a merge on its own.
+# Runner: never GitHub-hosted (herdos#3868), the same one site-check uses (SITE_CHECK_RUNS_ON, else ["self-hosted","herdcloud"]),
+# and skipped where SITE_CHECK_OFF is true. A fork's pull request and a draft run nothing. Read-only: no write permission and no
+# secret, and checkout keeps no token in .git/config.
+name: page-diff
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: page-diff-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  page-diff:
+    if: ${{ vars.SITE_CHECK_OFF != 'true' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'site-kit/') }}
+    runs-on: ${{ fromJSON(vars.SITE_CHECK_RUNS_ON || '["self-hosted","herdcloud"]') }}
+    timeout-minutes: 25   # two builds of at most 8 minutes each (page_diff.py BUILD_TIMEOUT) and the checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The vendored script is the one site-kit released
+        run: python3 -I .sitekit/site_sync.py verify
+      # The default checkout of a pull_request event is its merge commit (refs/pull/N/merge); page_diff.py builds that and its
+      # first parent, the base branch exactly as GitHub merged it (Fable on #787), and names that parent in its answer.
+      - name: Build the base and the merge, and compare the built pages
+        run: python3 -I .sitekit/page_diff.py
