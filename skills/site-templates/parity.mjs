@@ -25,7 +25,11 @@ const browser = await chromium.launch();
 async function shot(url, width) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
-  await page.goto(url, { waitUntil: "networkidle", timeout: 120000 });
+  // The load event, then up to 15s for the network to settle. A page that never settles (an analytics beacon that keeps a
+  // request open) is still shot, after its fonts are ready, instead of failing the whole run (site-kit#806: ai-with-me-site).
+  await page.goto(url, { waitUntil: "load", timeout: 120000 });
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: "#wpadminbar{display:none!important} html{margin-top:0!important}" });
   const png = await page.screenshot({ fullPage: true });
   await ctx.close();
