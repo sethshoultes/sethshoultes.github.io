@@ -4,11 +4,6 @@
   ],
   "history": [
     {
-      "voice": "rick-rubin",
-      "slug": "skipping-is-a-feature",
-      "date": "2026-05-04"
-    },
-    {
       "voice": "hemingway",
       "slug": "failure-visible-three-ways",
       "date": "2026-05-05"
@@ -252,6 +247,11 @@
       "voice": "seth",
       "slug": "a-request-not-an-order",
       "date": "2026-12-11"
+    },
+    {
+      "voice": "seth",
+      "slug": "the-conversation-is-not-storage",
+      "date": "2026-12-15"
     }
   ]
 }
