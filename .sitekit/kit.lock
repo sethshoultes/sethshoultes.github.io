@@ -1,6 +1,6 @@
 {
-  "ref": "v0.96.272",
-  "commit": "6522a663469bd72d86845c8f8d5a748a5d99bc97",
+  "ref": "v0.96.273",
+  "commit": "46e2bfa2c5746b9324f12828a65416bf3aaa3452",
   "check": "workflow",
   "files": {
     ".github/workflows/page-diff.yml": "1102557049a94e93dc34bedb14a11fbe1536411e18ee05a7a16b183373668a2f",
@@ -46,7 +46,7 @@
     "skills/site-templates/ops-vectors.json": "feadd5cc057c2d0d6a826b1d89d8a64852d06def88b9c464dd18d7e00d8671a5",
     "skills/site-templates/ops.py": "0750c2e4c18d30387418f20ce09f00b7a00be961bb7e2d1d87c25ab2938d6b00",
     "skills/site-templates/page-types.json": "7ecd7558a558a3fa38432a7253d9b6ee006e5cdae3d6f3bc0784300c7904d05e",
-    "skills/site-templates/parity.mjs": "380547359900a57d51039ecc832086706b525cdd01320e4fae7cc4c7d54c1896",
+    "skills/site-templates/parity.mjs": "248d827b50278257442e0decd398c3bf7ac61ff0899e9747cb5fbb5fe579fad4",
     "skills/site-templates/render.py": "70cfb30a991491c5be8d8b249814733b3d9e990e3cd77da18ee35b6165fe3588",
     "skills/site-templates/serialize.py": "9bda2fab353fd0759f2e1691ceb2dbff41b76f98cbb3ce2558767cd68a06800e",
     "skills/site-templates/starters/club/layout.json": "a9ac47ac61ee270a2b190c2bf4f3797e8469c96d1260dca78a50aa409ac6e444",
