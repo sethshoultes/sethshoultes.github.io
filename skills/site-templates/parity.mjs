@@ -30,6 +30,15 @@ async function shot(url, width) {
   await page.goto(url, { waitUntil: "load", timeout: 120000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
+  // Pictures load lazily and decode asynchronously, so one build's shot could catch a picture painted that the other's
+  // caught blank and read it as a layout change (mywebsitememory#90: a comic panel on /adventure/ showed as 7.82% with
+  // nothing moved). Every picture is made eager and decoded first, at most 15s; one that fails to decode counts as done.
+  await page.evaluate(() => {
+    const images = [...document.images];
+    for (const img of images) if (img.loading === "lazy") img.loading = "eager";
+    const decoded = images.map((img) => img.decode().catch(() => {}));
+    return Promise.race([Promise.all(decoded), new Promise((done) => setTimeout(done, 15000))]);
+  });
   await page.addStyleTag({ content: "#wpadminbar{display:none!important} html{margin-top:0!important}" });
   const png = await page.screenshot({ fullPage: true });
   await ctx.close();
