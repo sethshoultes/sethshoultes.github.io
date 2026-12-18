@@ -1,0 +1,58 @@
+---
+title: "My Plugin Changes Kept Failing a Test They Never Touched"
+subtitle: "When one workflow builds everything in a repo, every change pays for every other part's bad luck, and the fix creates a new way for a check to look green when it isn't."
+date: 2026-12-18
+related:
+  - slug: the-merge-reads-none-of-the-pr
+    note: "The same lesson from the merge side: green checks don't tell you what you think they do unless you know what they're actually checking."
+  - slug: how-my-ai-crew-works
+    note: "Who's opening all these changes and rerunning them, and why a rerun tax adds up fast when the fleet never sleeps."
+---
+
+<picture><source srcset="/blog/images/one-workflow-every-surfaces-flakes-featured.webp" type="image/webp"><img src="/blog/images/one-workflow-every-surfaces-flakes-featured.png" alt="An old wooden pigeonhole letter-sorter on a desk, a single envelope slid into one labeled cubby while the neighboring cubbies sit empty, one of them bearing a small paper tag reading &quot;OK&quot; with nothing behind it" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>About six times a day, a change to my WordPress plugin failed its checks. The change was PHP or JavaScript. The test that failed was in Python, in a completely different part of the repo, and it called a real AI model to grade some output.</p>
+
+<p>Every one of those failures cost a rerun. The rerun usually passed. Nothing about the plugin had changed between the two runs. The failure had nothing to do with the change it was attached to.</p>
+
+<p>If you kept a ledger of that, it would read: six charges a day, none of them ours.</p>
+
+<h2>The test wasn't really the problem</h2>
+
+<p>My first instinct was to blame the flaky test. It calls a live model, the model doesn't answer the same way every time, and sometimes it lands on the wrong side of the line. That's real, and it deserved its own fix.</p>
+
+<p>But that test was doing its job somewhere else. The real question was why a plugin change was running it at all.</p>
+
+<p>The answer was the shape of the workflow. A workflow is the script GitHub runs every time someone proposes a change: build this, test that, report back. Mine had one workflow that built and tested every part of the repo, every time. So a one-line PHP fix inherited the coin flips of code it never touched.</p>
+
+<p>The more parts a repo has, the more random failures each change takes on. They're not your bugs, but your change is the one stuck with them.</p>
+
+<h2>The fix, and the new problem it brings</h2>
+
+<p>The fix is a small first job I call <code>changes</code>. It uses a tool called <a href="https://github.com/dorny/paths-filter">paths-filter</a> to look at which files a change touched and say which parts of the repo are involved: plugin, backend, and so on. Every other job checks that answer first. Touch only the plugin, and only the plugin jobs run. The Python suite and its live-model test sit this one out.</p>
+
+<p>Two parts of this are just plumbing. The filter job needs permission to read the list of changed files, and it needs enough history checked out to compare against. Get either wrong and it fails in ways that are easy to spot.</p>
+
+<p>The third one doesn't fail at all. That's what makes it the one to worry about.</p>
+
+<p>When GitHub skips a job because its condition said "not this time," it reports that job as passed. So if the backend tests are a required check, a change that skips them still shows green. That's what you want when the change really didn't touch the backend. It's a problem if the filter is wrong, or if somebody reads that green as "the backend tests ran and passed." Skipped and passed look identical.</p>
+
+<p>We ran into a close cousin of this the same week. An agent checked the results on a change and saw <code>,SUCCESS,SUCCESS</code>. Two greens and a blank. It called that green. The blank was the real Tests job, still running. The two greens were the cheap jobs, including <code>changes</code>, which finishes first because all it does is look at a file list. A few minutes later the blank turned into a failure.</p>
+
+<p>Nobody lied. The summary said exactly what was true at that moment. It just wasn't saying what we were hearing.</p>
+
+<h2>What a green summary claims, before and after</h2>
+
+<p>Before the split, green meant everything ran and everything passed, and red usually meant the live-model test had a bad roll. Lots of noise, but at least you knew what you were looking at.</p>
+
+<p>After the split, green means everything that ran, passed, and everything that didn't run was skipped on purpose. That's a weaker claim. It leans on the filter being right, and on whoever reads it knowing that skipped looks like passed and that a blank means not finished yet.</p>
+
+<p>I'd still make the split. Six bogus failures a day is a tax on every change, and it trains everyone to ignore red. But I'd make it knowing it changes what <a href="/blog/the-deploy-told-you-nothing.html">a green check</a> means.</p>
+
+<p>So when you see green, ask which jobs actually ran.</p>
+
+<hr>
+
+<p><em>References: <a href="https://github.com/dorny/paths-filter">dorny/paths-filter</a>, the action that decides which jobs a change needs.</em></p>
+
+<p class="post-bio"><em>Seth Shoultes builds at <a href="https://garagedoorscience.com">garagedoorscience.com</a> and writes here when the building produces something worth saying.</em></p>
