@@ -521,6 +521,15 @@ def draft_post(idea: dict, voice: str, today: date) -> str:
     return ask_claude(user, system=system_prompt)
 
 
+# herdos#4480 (12-18): a subject that asked for "a tag reading OK" came back from two Google models with URGENT and
+# OK lettered on the cubbies. The style suffix already says no text; the subject must never ask for any either.
+NO_LETTERING_RULE = (
+    "Never ask for lettering, words, numbers, labels, signs, tags or captions on anything, and never say what "
+    "something reads or says: the image has no text. Paper, tags and screens stay blank; show meaning by shape, "
+    "position and arrangement only."
+)
+
+
 def generate_image_prompt(idea: dict, post_text: str) -> str:
     """Ask Claude for a SUBJECT line; we append the fixed style suffix."""
     subject = ask_claude(
@@ -537,8 +546,9 @@ def generate_image_prompt(idea: dict, post_text: str) -> str:
                 "the paper itself depicting a smaller typewriter — the recipe writing itself.'\n"
                 "- 'A desk lamp casting a warm pool of light over an open notebook, with a "
                 "few books and a chess piece scattered in the surrounding shadow.'\n"
-                "- 'Two paper notes pinned to a softly crosshatched cork board, one bearing "
-                "a checklist, one bearing a paragraph, each held by a single brass pushpin.'\n\n"
+                "- 'Two blank paper notes pinned to a softly crosshatched cork board, one "
+                "curled at the corner, one folded in half, each held by a single brass pushpin.'\n\n"
+                f"{NO_LETTERING_RULE}\n\n"
                 f"Post claim: {idea.get('claim', '')}\n\n"
                 f"Post text:\n\n{post_text[:3000]}\n\n"
                 "Reply with ONE sentence describing the subject and arrangement. No preamble. "
