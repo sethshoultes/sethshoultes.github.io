@@ -272,3 +272,25 @@ test('every account exhausted: main stops before any work, names each account an
   assert.match(emails[0].text, /\.claude-two: claude -p failed \(1\): Not logged in/);
   assert.match(gh, /Daily blog failed .*no signed-in Claude account can write/);
 });
+
+// herdos#4480: the image subject never asks for lettering. On 12-18 a subject asking for "a tag reading OK" came back
+// from two Google models with URGENT and OK on the cubbies. The builder's instruction to Claude must carry the rule,
+// and none of its sample subjects may show writing.
+test('the image subject instruction forbids lettering, labels, signs and tags', () => {
+  const driver = `
+import importlib.util, json
+spec = importlib.util.spec_from_file_location("db", "scripts/daily_blog.py")
+db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
+seen = []
+db.ask_claude = lambda user, system=None: seen.append(user) or "A brass key on a wooden shelf."
+prompt = db.generate_image_prompt({"claim": "c"}, "post")
+print(json.dumps({"instruction": seen[0], "prompt": prompt}))
+`;
+  const r = spawnSync('python3', ['-I', '-c', driver], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const { instruction, prompt } = JSON.parse(r.stdout.trim().split('\n').pop());
+  for (const word of ['lettering', 'labels', 'signs', 'tags']) assert.match(instruction, new RegExp(word), word);
+  assert.match(instruction, /the image has no text/);
+  assert.doesNotMatch(instruction, /bearing a (checklist|paragraph)|reading ['"]?[A-Z]/, 'a sample subject shows writing');
+  assert.ok(prompt.startsWith('A brass key on a wooden shelf. '), prompt);
+});
