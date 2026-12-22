@@ -4,11 +4,6 @@
   ],
   "history": [
     {
-      "voice": "baldwin",
-      "slug": "cron-on-the-laptop-is-not-automation",
-      "date": "2026-05-06"
-    },
-    {
       "voice": "didion",
       "slug": "the-hand-off-eats-its-own-pipeline",
       "date": "2026-05-07"
@@ -252,6 +247,11 @@
       "voice": "seth",
       "slug": "one-workflow-every-surfaces-flakes",
       "date": "2026-12-18"
+    },
+    {
+      "voice": "seth",
+      "slug": "what-proof-your-memory-followed-looks-like",
+      "date": "2026-12-22"
     }
   ]
 }
