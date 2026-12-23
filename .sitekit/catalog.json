@@ -2201,6 +2201,16 @@
         "pagesProject": "diecaststuntdad-site"
       }
     },
+    "eventpresser": {
+      "repo": "sethshoultes/eventpresser-site",
+      "plugins": {},
+      "baseline": {
+        "plugins": [],
+        "functions": [],
+        "page_types": []
+      },
+      "approved": []
+    },
     "fartranker": {
       "repo": "sethshoultes/fartranker-site",
       "plugins": {
