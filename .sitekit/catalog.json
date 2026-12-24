@@ -224,6 +224,10 @@
           "version": "0.3.1",
           "current": true
         },
+        "eventpresser": {
+          "version": "0.3.1",
+          "current": true
+        },
         "fartranker": {
           "version": "0.3.1",
           "current": true
@@ -493,6 +497,19 @@
       },
       "readme": "plugins/event-wall/README.md",
       "hash": "efd3da3666917b45b8f53c42337980d03cd3c6791be7a58e5ed05ba63481db10",
+      "used_by": {}
+    },
+    {
+      "name": "form-health",
+      "version": "0.1.0",
+      "about": "A one-file WordPress plugin (form-health.php), not a theme plugin: one admin-only, read-only REST route, GET /wp-json/form-health/v1/counts?days=N (1 to 31, default 7), that reports lead-form health as counts only. For each Formidable form that is not trashed: its entries per UTC day for the last N days (zeros included, drafts not counted) and whether it has a published email notice. For WP Mail SMTP: the mailer, whether it is set up (true, false, or \"unknown\" when the plugin is not there) and its newest error as a time and a fixed category (auth, connection, rejected or other). No entry value, name, address, IP or message text is ever returned. Only a user who can manage_options gets an answer (401 logged out, 403 otherwise). Nothing is written, sent or cached, and it has no settings page and no option. PHP 7.4 to 8.4.",
+      "hooks": [],
+      "filters": [],
+      "edge": false,
+      "assets": [],
+      "settings": {},
+      "readme": "plugins/form-health/README.md",
+      "hash": "cf72990a6aa7fee30dd73b3bb341253683d5f5cd8e08526abf0348dcf729c47c",
       "used_by": {}
     },
     {
@@ -2200,6 +2217,24 @@
         "live": "https://diecaststuntdad.com",
         "pagesProject": "diecaststuntdad-site"
       }
+    },
+    "eventpresser": {
+      "repo": "sethshoultes/eventpresser-site",
+      "plugins": {
+        "agent-files": "0.3.1"
+      },
+      "baseline": {
+        "plugins": [],
+        "functions": [],
+        "page_types": []
+      },
+      "approved": [
+        {
+          "ref": "site-kit#114",
+          "kind": "function",
+          "name": "functions/_middleware.js"
+        }
+      ]
     },
     "fartranker": {
       "repo": "sethshoultes/fartranker-site",
