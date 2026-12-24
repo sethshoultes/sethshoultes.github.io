@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring-Powered Catapult — Garage Door Spring Energy Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090d;
+    --surface: rgba(14,15,22,0.94);
+    --surface2: rgba(22,24,35,0.96);
+    --danger: #ff2a2a;
+    --danger-dim: #991a1a;
+    --energy: #00e87b;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --purple: #a855f7;
+    --text: #d0d0e0;
+    --text-dim: #6a6a88;
+    --text-bright: #f0f0ff;
+    --border: rgba(55,58,75,0.5);
+    --glow-orange: rgba(245,158,11,0.15);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#000;overflow:hidden;font-family:'Source Sans 3',sans-serif;color:var(--text);user-select:none;}
+  canvas#viewport{display:block;width:100vw;height:100vh;}
+
+  /* ─── TOP BAR ─── */
+  .top-bar{
+    position:fixed;top:0;left:0;right:0;z-index:10;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px;
+    background:linear-gradient(180deg,rgba(0,0,0,0.8) 0%,transparent 100%);
+    pointer-events:none;
+  }
+  .top-bar>*{pointer-events:auto;}
+  .lab-logo{display:flex;align-items:center;gap:10px;}
+  .lab-logo svg{width:28px;height:28px;}
+  .lab-title{
+    font-family:'Bebas Neue',sans-serif;font-size:1.6rem;
+    letter-spacing:0.1em;color:var(--text-bright);
+  }
+  .lab-sub{
+    font-family:'JetBrains Mono',monospace;font-size:0.7rem;
+    letter-spacing:0.18em;text-transform:uppercase;color:var(--danger);
+    display:flex;align-items:center;gap:6px;
+  }
+  .lab-sub .blink{
+    width:6px;height:6px;border-radius:50%;background:var(--danger);
+    animation:blink 1.2s ease infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+
+  .cam-btns{display:flex;gap:6px;}
+  .cam-btn{
+    font-family:'JetBrains Mono',monospace;font-size:0.75rem;
+    letter-spacing:0.06em;text-transform:uppercase;
+    padding:8px 16px;border-radius:6px;
+    border:1px solid var(--border);background:transparent;color:var(--text-dim);
+    cursor:pointer;transition:all 0.25s ease;
+  }
+  .cam-btn.active{background:rgba(245,158,11,0.15);color:var(--accent);border-color:var(--accent);}
+  .cam-btn:hover:not(.active){color:var(--text);border-color:var(--text-dim);}
+
+  /* ─── LEFT PANEL: ENERGY ─── */
+  .panel{
+    position:fixed;z-index:10;
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:12px;padding:18px 20px;
+    backdrop-filter:blur(14px);
+    max-height:calc(100vh - 180px);overflow-y:auto;
+  }
+  .panel::-webkit-scrollbar{width:3px;}
+  .panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+  .panel-title{
+    font-family:'JetBrains Mono',monospace;font-size:0.75rem;
+    letter-spacing:0.18em;text-transform:uppercase;color:var(--accent);
+    margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);
+  }
+
+  .energy-panel{display:none;} /* removed — now in tabs */
+  .bar-row{margin-bottom:10px;}
+  .bar-header{display:flex;justify-content:space-between;margin-bottom:3px;}
+  .bar-name{font-size:0.78rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+  .bar-val{font-size:0.78rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+  .bar-track{height:10px;background:rgba(255,255,255,0.04);border-radius:5px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:5px;transition:width 0.6s cubic-bezier(0.22,1,0.36,1);}
+  .bf-baseball{background:var(--accent2);}
+  .bf-bowling{background:var(--energy);}
+  .bf-spring{background:linear-gradient(90deg,var(--danger),var(--accent));}
+  .bf-bullet{background:var(--purple);}
+
+  .proj-info{
+    margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+  }
+  .proj-info-row{
+    display:flex;justify-content:space-between;margin-bottom:5px;
+  }
+  .proj-info-label{font-size:0.78rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+  .proj-info-val{font-size:0.78rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:700;}
+
+  /* ─── RIGHT PANEL: TABBED ─── */
+  .stats-panel{top:60px;right:16px;width:280px;}
+
+  .tab-bar{
+    display:flex;gap:0;margin-bottom:14px;
+    border-bottom:1px solid var(--border);
+  }
+  .tab-btn{
+    flex:1;
+    font-family:'JetBrains Mono',monospace;font-size:0.72rem;
+    letter-spacing:0.06em;text-transform:uppercase;
+    padding:10px 8px;
+    border:none;background:transparent;color:var(--text-dim);
+    cursor:pointer;transition:all 0.25s;
+    border-bottom:2px solid transparent;
+  }
+  .tab-btn.active{
+    color:var(--accent);border-bottom-color:var(--accent);
+  }
+  .tab-btn:hover:not(.active){color:var(--text);}
+  .tab-content{}
+  .stat-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
+  .stat-label{font-size:0.8rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;font-family:'JetBrains Mono',monospace;}
+  .stat-val{font-family:'JetBrains Mono',monospace;font-size:1.15rem;font-weight:700;color:var(--energy);transition:color 0.3s;}
+  .stat-sep{height:1px;background:var(--border);margin:10px 0;}
+  .danger-box{
+    margin-top:10px;padding:12px;border-radius:8px;text-align:center;
+    border:1px solid var(--border);transition:all 0.3s;
+  }
+  .danger-level{
+    font-family:'Bebas Neue',sans-serif;font-size:1.8rem;
+    letter-spacing:0.08em;color:var(--energy);transition:color 0.3s;
+  }
+  .danger-sub{font-size:0.7rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;margin-top:3px;}
+
+  /* ─── BOTTOM CONTROLS ─── */
+  .controls{
+    position:fixed;bottom:0;left:0;right:0;z-index:10;
+    background:var(--surface2);border-top:1px solid var(--border);
+    backdrop-filter:blur(14px);
+    padding:16px 28px;
+    display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;
+  }
+  .ctrl-group{display:flex;flex-direction:column;gap:5px;}
+  .ctrl-label{
+    font-family:'JetBrains Mono',monospace;font-size:0.72rem;
+    letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dim);
+  }
+  .ctrl-row{display:flex;align-items:center;gap:12px;}
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:240px;height:8px;border-radius:4px;
+    background:rgba(255,255,255,0.08);outline:none;
+    transition:background 0.3s;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);cursor:pointer;border:2px solid var(--bg);
+    box-shadow:0 0 10px rgba(245,158,11,0.4);
+  }
+  .turn-display{
+    font-family:'JetBrains Mono',monospace;font-size:1.05rem;
+    font-weight:700;color:var(--accent);min-width:70px;text-align:right;
+  }
+
+  .proj-btns{display:flex;gap:5px;}
+  .proj-btn{
+    font-size:0.85rem;padding:8px 14px;border-radius:6px;
+    border:1px solid var(--border);background:transparent;
+    color:var(--text-dim);cursor:pointer;transition:all 0.2s;
+    font-family:'Source Sans 3',sans-serif;
+  }
+  .proj-btn.active{background:var(--accent2);color:#fff;border-color:var(--accent2);}
+  .proj-btn:hover:not(.active){border-color:var(--text-dim);color:var(--text);}
+
+  .action-btns{display:flex;gap:10px;margin-left:auto;align-items:flex-end;}
+  .btn-replay{
+    font-family:'JetBrains Mono',monospace;font-size:0.75rem;
+    letter-spacing:0.06em;text-transform:uppercase;
+    padding:10px 18px;border-radius:8px;
+    border:1px solid var(--border);background:transparent;
+    color:var(--text-dim);cursor:pointer;transition:all 0.2s;
+  }
+  .btn-replay:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+  .btn-replay:disabled{opacity:0.3;cursor:default;}
+
+  .btn-fire{
+    font-family:'Bebas Neue',sans-serif;font-size:1.7rem;
+    letter-spacing:0.12em;padding:8px 44px;border-radius:10px;
+    border:2px solid var(--danger);background:transparent;
+    color:var(--danger);cursor:pointer;transition:all 0.25s;
+  }
+  .btn-fire:hover:not(:disabled){background:var(--danger);color:#fff;box-shadow:0 0 20px rgba(255,42,42,0.3);}
+  .btn-fire:disabled{opacity:0.25;cursor:default;}
+  .btn-fire:disabled:hover{background:transparent;color:var(--danger);box-shadow:none;}
+
+  .btn-reset{
+    font-family:'JetBrains Mono',monospace;font-size:0.75rem;
+    letter-spacing:0.06em;text-transform:uppercase;
+    padding:10px 18px;border-radius:8px;
+    border:1px solid var(--border);background:transparent;
+    color:var(--text-dim);cursor:pointer;transition:all 0.2s;
+  }
+  .btn-reset:hover{border-color:var(--text);color:var(--text);}
+
+  /* ─── OVERLAYS ─── */
+  .slowmo-tag{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-family:'Bebas Neue',sans-serif;font-size:2.6rem;
+    letter-spacing:0.2em;color:var(--accent);
+    text-shadow:0 0 40px rgba(245,158,11,0.5);
+    opacity:0;pointer-events:none;z-index:20;transition:opacity 0.3s;
+  }
+  .slowmo-tag.show{opacity:1;}
+
+  .impact-overlay{
+    position:fixed;inset:0;z-index:15;pointer-events:none;
+    background:rgba(255,80,0,0);transition:background 0.06s;
+  }
+  .impact-overlay.flash{background:rgba(255,80,0,0.18);}
+
+  /* Result popup */
+  .result-popup{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.9);
+    z-index:20;pointer-events:none;
+    background:var(--surface2);border:1px solid var(--accent);
+    border-radius:14px;padding:28px 36px;text-align:center;
+    opacity:0;transition:all 0.4s cubic-bezier(0.22,1,0.36,1);
+    backdrop-filter:blur(16px);
+  }
+  .result-popup.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;cursor:pointer;}
+  .result-popup h3{
+    font-family:'Bebas Neue',sans-serif;font-size:2rem;
+    color:var(--accent);letter-spacing:0.08em;margin-bottom:14px;
+  }
+  .result-grid{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;
+  }
+  .result-item .rval{
+    font-family:'JetBrains Mono',monospace;font-size:1.4rem;
+    font-weight:700;color:var(--text-bright);
+  }
+  .result-item .rlab{
+    font-size:0.75rem;color:var(--text-dim);text-transform:uppercase;
+    letter-spacing:0.08em;font-family:'JetBrains Mono',monospace;margin-top:3px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="viewport"></canvas>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div>
+    <div class="lab-title">Spring-Powered Catapult</div>
+    <div class="lab-sub"><span class="blink"></span>Garage Door Spring Energy Demonstration</div>
+  </div>
+  <div class="cam-btns">
+    <button class="cam-btn active" data-cam="default" onclick="setCam('default')">Default</button>
+    <button class="cam-btn" data-cam="side" onclick="setCam('side')">Side</button>
+    <button class="cam-btn" data-cam="top" onclick="setCam('top')">Overhead</button>
+    <button class="cam-btn" data-cam="close" onclick="setCam('close')">Close-Up</button>
+  </div>
+</div>
+
+<!-- RIGHT: TABBED PANEL -->
+<div class="panel stats-panel" id="rightPanel">
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="telemetry" onclick="switchTab('telemetry')">Live Telemetry</button>
+    <button class="tab-btn" data-tab="energy" onclick="switchTab('energy')">Energy Compare</button>
+  </div>
+
+  <!-- TAB 1: TELEMETRY -->
+  <div class="tab-content" id="tabTelemetry">
+    <div class="stat-row"><span class="stat-label">Lift Force</span><span class="stat-val" id="sTorque">0 lbs</span></div>
+    <div class="stat-row"><span class="stat-label">Stored Energy</span><span class="stat-val" id="sEnergy">0 J</span></div>
+    <div class="stat-row"><span class="stat-label">Wire Stress</span><span class="stat-val" id="sStress">0 ksi</span></div>
+    <div class="stat-sep"></div>
+    <div class="stat-row"><span class="stat-label">Launch Vel.</span><span class="stat-val" id="sVel">—</span></div>
+    <div class="stat-row"><span class="stat-label">Distance</span><span class="stat-val" id="sDist">—</span></div>
+    <div class="stat-row"><span class="stat-label">Peak Height</span><span class="stat-val" id="sHeight">—</span></div>
+    <div class="stat-row"><span class="stat-label">Impact Force</span><span class="stat-val" id="sImpact">—</span></div>
+    <div class="danger-box" id="dangerBox">
+      <div class="danger-level" id="dangerLevel">LOW</div>
+      <div class="danger-sub">Danger Rating</div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ENERGY COMPARISON -->
+  <div class="tab-content" id="tabEnergy" style="display:none">
+    <div class="bar-row">
+      <div class="bar-header"><span class="bar-name">⚾ MLB Fastball</span><span class="bar-val">120 J</span></div>
+      <div class="bar-track"><div class="bar-fill bf-baseball" style="width:24%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-header"><span class="bar-name">🎳 Bowling Ball @20mph</span><span class="bar-val">165 J</span></div>
+      <div class="bar-track"><div class="bar-fill bf-bowling" style="width:33%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-header"><span class="bar-name">🔩 This Spring</span><span class="bar-val" id="eSpringVal">0 J</span></div>
+      <div class="bar-track"><div class="bar-fill bf-spring" id="eSpringBar" style="width:0%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-header"><span class="bar-name">🔫 9mm Handgun</span><span class="bar-val">500 J</span></div>
+      <div class="bar-track"><div class="bar-fill bf-bullet" style="width:100%"></div></div>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat-row"><span class="stat-label">Projectile</span><span class="stat-val" id="piName" style="font-size:0.95rem">Bowling Ball</span></div>
+    <div class="stat-row"><span class="stat-label">Mass</span><span class="stat-val" id="piMass" style="font-size:0.95rem">7 kg</span></div>
+    <div class="stat-row"><span class="stat-label">Equiv. Drop</span><span class="stat-val" id="piDrop" style="font-size:0.95rem">—</span></div>
+  </div>
+</div>
+
+<!-- BOTTOM CONTROLS -->
+<div class="controls">
+  <div class="ctrl-group">
+    <div class="ctrl-label">Wind Spring (¼ turns)</div>
+    <div class="ctrl-row">
+      <input type="range" id="windSlider" min="0" max="34" value="0" step="1">
+      <span class="turn-display" id="turnDisp">0 / 8.5 turns</span>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-label">Projectile</div>
+    <div class="proj-btns" id="projBtns">
+      <button class="proj-btn active" data-idx="0">🎳 Bowling Ball</button>
+      <button class="proj-btn" data-idx="1">🧱 Cinder Block</button>
+      <button class="proj-btn" data-idx="2">🍉 Watermelon</button>
+      <button class="proj-btn" data-idx="3">🧍 Crash Dummy</button>
+    </div>
+  </div>
+  <div class="action-btns">
+    <button class="btn-replay" id="btnReplay" disabled onclick="doReplay()">⏪ Slow-Mo</button>
+    <button class="btn-fire" id="btnFire" disabled onclick="doFire()">LAUNCH ▶</button>
+    <button class="btn-reset" onclick="doReset()">↺ Reset</button>
+  </div>
+</div>
+
+<div class="slowmo-tag" id="slowmoTag">◉ SLOW MOTION ×0.15</div>
+<div class="impact-overlay" id="impactFlash"></div>
+
+<div class="result-popup" id="resultPopup">
+  <h3>Impact Results</h3>
+  <div class="result-grid">
+    <div class="result-item"><div class="rval" id="rpVel">—</div><div class="rlab">Launch m/s</div></div>
+    <div class="result-item"><div class="rval" id="rpDist">—</div><div class="rlab">Distance ft</div></div>
+    <div class="result-item"><div class="rval" id="rpHeight">—</div><div class="rlab">Peak Height ft</div></div>
+  </div>
+  <div style="margin-top:12px;font-size:0.6rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;">Click to dismiss &amp; reset</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  THREE.JS INIT
+// ════════════════════════════════════════════════════════════
+const canvas = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setClearColor(0x06070b);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x06070b, 0.006);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth/window.innerHeight, 0.1, 250);
+
+// ── Camera system ──
+const camPresets = {
+  default: {theta:0.75, phi:0.5, dist:22, target:{x:5,y:2,z:0}},
+  side:    {theta:0,    phi:0.45,dist:26, target:{x:8,y:2,z:0}},
+  top:     {theta:0.8,  phi:0.15,dist:28, target:{x:6,y:0,z:0}},
+  close:   {theta:0.6,  phi:0.55,dist:10, target:{x:0,y:3,z:0}},
+};
+let camState = {...camPresets.default};
+let camAnimating = false, camFrom = {}, camTo = {}, camT = 0;
+let camTracking = false;
+let camPreLaunch = null; // saved camera state to return to after impact
+
+function applyCam(s){
+  camera.position.x = s.target.x + s.dist*Math.sin(s.phi)*Math.sin(s.theta);
+  camera.position.y = s.target.y + s.dist*Math.cos(s.phi);
+  camera.position.z = s.target.z + s.dist*Math.sin(s.phi)*Math.cos(s.theta);
+  camera.lookAt(s.target.x, s.target.y, s.target.z);
+}
+applyCam(camState);
+
+function setCam(name){
+  document.querySelectorAll('.cam-btn').forEach(b=>b.classList.toggle('active',b.dataset.cam===name));
+  camFrom = {...camState, target:{...camState.target}};
+  camTo = {...camPresets[name], target:{...camPresets[name].target}};
+  camT = 0; camAnimating = true;
+}
+
+// Tab switching
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.getElementById('tabTelemetry').style.display=tab==='telemetry'?'':'none';
+  document.getElementById('tabEnergy').style.display=tab==='energy'?'':'none';
+}
+
+// Orbit drag
+let dragging=false, prevM={x:0,y:0};
+canvas.addEventListener('pointerdown',e=>{dragging=true;prevM={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  camState.theta+=(e.clientX-prevM.x)*0.005;
+  camState.phi=Math.max(0.15,Math.min(1.45,camState.phi-(e.clientY-prevM.y)*0.005));
+  prevM={x:e.clientX,y:e.clientY};
+  applyCam(camState); camAnimating=false;
+});
+canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('wheel',e=>{
+  camState.dist=Math.max(6,Math.min(50,camState.dist+e.deltaY*0.025));
+  applyCam(camState); camAnimating=false;
+});
+
+// ── Lighting ──
+scene.add(new THREE.AmbientLight(0x282838, 0.6));
+
+const sun = new THREE.DirectionalLight(0xffeedd, 1.0);
+sun.position.set(12,22,10); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-30;sun.shadow.camera.right=120;
+sun.shadow.camera.top=20;sun.shadow.camera.bottom=-10;
+sun.shadow.camera.near=1;sun.shadow.camera.far=160;
+scene.add(sun);
+
+// Overheads
+for(let i=-2;i<=4;i++){
+  const pl=new THREE.PointLight(0xdde8ff,0.45,22);
+  pl.position.set(i*7,9.5,0);scene.add(pl);
+}
+
+const warnLight=new THREE.PointLight(0xff4400,0,18);
+warnLight.position.set(0,6,0);scene.add(warnLight);
+
+// ════════════════════════════════════════════════════════════
+//  ENVIRONMENT — Industrial Test Range
+// ════════════════════════════════════════════════════════════
+// Floor
+const floorGeo=new THREE.PlaneGeometry(200,60);
+const floorMat=new THREE.MeshStandardMaterial({color:0x38383e,roughness:0.88});
+const floor=new THREE.Mesh(floorGeo,floorMat);
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+floor.position.x=50; // offset so floor extends far to the right of catapult
+scene.add(floor);
+
+// Floor grid
+const gridMat=new THREE.MeshBasicMaterial({color:0x4a4a55,transparent:true,opacity:0.25});
+for(let i=-20;i<=140;i+=2){
+  const l=new THREE.Mesh(new THREE.PlaneGeometry(0.02,60),gridMat);
+  l.rotation.x=-Math.PI/2;l.position.set(i,0.005,0);scene.add(l);
+}
+for(let j=-30;j<=30;j+=2){
+  const l=new THREE.Mesh(new THREE.PlaneGeometry(160,0.02),gridMat);
+  l.rotation.x=-Math.PI/2;l.position.set(60,0.005,j);scene.add(l);
+}
+
+// Hazard stripes (under catapult)
+const hazMat=new THREE.MeshBasicMaterial({color:0xf5a623,transparent:true,opacity:0.08});
+for(let i=-6;i<=6;i++){
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(0.12,8),hazMat);
+  s.rotation.x=-Math.PI/2;s.rotation.z=Math.PI/4;
+  s.position.set(i*0.5,0.008,0);scene.add(s);
+}
+
+// Back wall — extends far right
+const wallMat=new THREE.MeshStandardMaterial({color:0x26262c,roughness:0.92});
+const bWall=new THREE.Mesh(new THREE.BoxGeometry(180,14,0.6),wallMat);
+bWall.position.set(60,7,-15);scene.add(bWall);
+
+// Side walls
+const sWallL=new THREE.Mesh(new THREE.BoxGeometry(0.6,14,32),wallMat);
+sWallL.position.set(-15,7,0);scene.add(sWallL);
+
+// Right end wall (far away)
+const sWallR=new THREE.Mesh(new THREE.BoxGeometry(0.6,14,32),wallMat);
+sWallR.position.set(150,7,0);scene.add(sWallR);
+
+// Ceiling — extends far right
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(180,60),new THREE.MeshStandardMaterial({color:0x1c1c22,roughness:1}));
+ceil.rotation.x=Math.PI/2;ceil.position.set(60,11,0);scene.add(ceil);
+
+// Fluorescent fixtures — extend along the whole range
+const fixMat=new THREE.MeshBasicMaterial({color:0xdde8ff,transparent:true,opacity:0.5});
+for(let i=-2;i<=18;i++){
+  const f=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.06,0.35),fixMat);
+  f.position.set(i*7,10.9,0);scene.add(f);
+  // matching light
+  if(i>4){
+    const pl=new THREE.PointLight(0xdde8ff,0.35,25);
+    pl.position.set(i*7,10.5,0);scene.add(pl);
+  }
+}
+
+// ── Distance markers on ground (offset from catapult at x=8) ──
+const CATAPULT_X=0;
+for(let d=10;d<=120;d+=10){
+  const posX=CATAPULT_X+d;
+  // Line
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(0.06,8),new THREE.MeshBasicMaterial({color:0xff4444,transparent:true,opacity:0.25}));
+  m.rotation.x=-Math.PI/2;m.position.set(posX,0.01,0);scene.add(m);
+  // Label sprite
+  const c=document.createElement('canvas');c.width=128;c.height=48;
+  const ctx=c.getContext('2d');ctx.fillStyle='#ff5555';ctx.font='bold 30px monospace';
+  ctx.textAlign='center';ctx.fillText(d+'ft',64,36);
+  const tex=new THREE.CanvasTexture(c);
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0.5}));
+  spr.scale.set(2.5,0.9,1);spr.position.set(posX,0.7,-4.5);scene.add(spr);
+}
+
+// ── Landing zone rings ──
+for(let d=20;d<=120;d+=20){
+  const ring=new THREE.Mesh(
+    new THREE.RingGeometry(1.0,1.2,32),
+    new THREE.MeshBasicMaterial({color:0xff6600,transparent:true,opacity:0.08,side:THREE.DoubleSide})
+  );
+  ring.rotation.x=-Math.PI/2;ring.position.set(CATAPULT_X+d,0.02,0);scene.add(ring);
+}
+
+// ════════════════════════════════════════════════════════════
+//  CATAPULT STRUCTURE
+// ════════════════════════════════════════════════════════════
+const catapultRoot = new THREE.Group();
+catapultRoot.position.set(0, 0, 0);
+scene.add(catapultRoot);
+
+// Heavy base platform
+const baseMat=new THREE.MeshStandardMaterial({color:0x3e3e48,metalness:0.6,roughness:0.35});
+const baseBox=new THREE.Mesh(new THREE.BoxGeometry(4,0.6,3),baseMat);
+baseBox.position.y=0.3;baseBox.castShadow=true;baseBox.receiveShadow=true;
+catapultRoot.add(baseBox);
+
+// Reinforcement ribs on base
+const ribMat=new THREE.MeshStandardMaterial({color:0x333340,metalness:0.7,roughness:0.3});
+for(let z=-1;z<=1;z++){
+  const rib=new THREE.Mesh(new THREE.BoxGeometry(4.2,0.08,0.15),ribMat);
+  rib.position.set(0,0.62,z);catapultRoot.add(rib);
+}
+
+// Upright frame posts
+const postMat=new THREE.MeshStandardMaterial({color:0x505060,metalness:0.75,roughness:0.25});
+const postGeo=new THREE.BoxGeometry(0.3,4,0.3);
+for(let z of[-0.8,0.8]){
+  const p=new THREE.Mesh(postGeo,postMat);
+  p.position.set(0,2.6,z);p.castShadow=true;catapultRoot.add(p);
+}
+// Cross brace
+const brace=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,2),postMat);
+brace.position.set(0,4.4,0);catapultRoot.add(brace);
+
+// ── Torsion shaft ──
+const shaftMat=new THREE.MeshStandardMaterial({color:0x8888a0,metalness:0.9,roughness:0.12});
+const shaftMesh=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.2,12),shaftMat);
+shaftMesh.rotation.x=Math.PI/2;shaftMesh.position.set(0,3.5,0);
+catapultRoot.add(shaftMesh);
+
+// ── Spring coils ──
+const coilGroup=new THREE.Group();
+coilGroup.position.set(0,3.5,0);
+catapultRoot.add(coilGroup);
+const springCoils=[];
+const NUM_C=90;
+for(let i=0;i<NUM_C;i++){
+  const frac=i/NUM_C;
+  const angle=frac*Math.PI*2*16;
+  const zz=(frac-0.5)*1.6;
+  const yy=Math.cos(angle)*0.28;
+  const xx=Math.sin(angle)*0.28;
+  const mat=new THREE.MeshStandardMaterial({color:0x999999,metalness:0.8,roughness:0.2,emissive:0x000000});
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.035,6,6),mat);
+  m.position.set(xx,yy,zz);coilGroup.add(m);
+  springCoils.push({mesh:m,baseAngle:angle,baseZ:zz,mat});
+}
+
+// ── Throwing arm ──
+const armPivot=new THREE.Group();
+armPivot.position.set(0,3.5,0);
+catapultRoot.add(armPivot);
+
+const armMat=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:0.55,metalness:0.2});
+// Long arm (short end behind pivot, long end forward)
+const armShort=new THREE.Mesh(new THREE.BoxGeometry(0.22,2.5,0.22),armMat);
+armShort.position.y=-1.25;armShort.castShadow=true;armPivot.add(armShort);
+const armLong=new THREE.Mesh(new THREE.BoxGeometry(0.22,6,0.22),armMat);
+armLong.position.y=3;armLong.castShadow=true;armPivot.add(armLong);
+
+// Basket/sling at tip
+const basketMat=new THREE.MeshStandardMaterial({color:0x444450,metalness:0.5,roughness:0.45});
+const basket=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.12,0.9),basketMat);
+basket.position.y=6;basket.castShadow=true;armPivot.add(basket);
+// Basket sides
+const bside=new THREE.MeshStandardMaterial({color:0x3a3a44,metalness:0.4,roughness:0.5});
+for(let s of[-0.4,0.4]){
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.35,0.9),bside);
+  wall.position.set(s,6.18,0);armPivot.add(wall);
+}
+const bback=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.35,0.06),bside);
+bback.position.set(0,6.18,-0.4);armPivot.add(bback);
+
+// Counterweight on short end
+const cwMat=new THREE.MeshStandardMaterial({color:0x333338,metalness:0.7,roughness:0.3});
+const cw=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.7,0.7),cwMat);
+cw.position.y=-2.2;cw.castShadow=true;armPivot.add(cw);
+
+// ════════════════════════════════════════════════════════════
+//  STATE (declared early so projectile code can reference)
+// ════════════════════════════════════════════════════════════
+let simState='idle';
+let windTurns=0;
+let timeScale=1;
+let fireTime=0;
+let flightT=0;
+let flightPeakY=0; // track actual peak height during flight
+let flightOrigin=new THREE.Vector3();
+let launchVx=0, launchVy=0;
+let lastResult=null;
+
+// ════════════════════════════════════════════════════════════
+//  PROJECTILES
+// ════════════════════════════════════════════════════════════
+const projDefs=[
+  {name:'Bowling Ball', mass:7,   color:0x111115, geo:new THREE.SphereGeometry(0.32,16,16), scl:[1,1,1], rough:0.08, metal:0.3},
+  {name:'Cinder Block', mass:15,  color:0x808078, geo:new THREE.BoxGeometry(0.55,0.35,0.65), scl:[1,1,1], rough:0.92, metal:0.05},
+  {name:'Watermelon',   mass:5,   color:0x1a6b2a, geo:new THREE.SphereGeometry(0.36,14,14), scl:[1.15,0.8,1], rough:0.55, metal:0.0},
+  {name:'Crash Dummy',  mass:80,  color:0xcc9933, geo:new THREE.BoxGeometry(0.35,0.9,0.3), scl:[1,1,1], rough:0.65, metal:0.1},
+];
+
+let selectedProj=0;
+let projMesh=null;
+let flyMesh=null;
+
+function buildProjectile(){
+  if(projMesh){armPivot.remove(projMesh);}
+  const d=projDefs[selectedProj];
+  const mat=new THREE.MeshStandardMaterial({color:d.color,roughness:d.rough,metalness:d.metal});
+  projMesh=new THREE.Mesh(d.geo.clone(),mat);
+  projMesh.scale.set(...d.scl);
+  projMesh.position.y=6.35;projMesh.castShadow=true;
+  armPivot.add(projMesh);
+
+  if(flyMesh)scene.remove(flyMesh);
+  flyMesh=new THREE.Mesh(d.geo.clone(),mat.clone());
+  flyMesh.scale.set(...d.scl);
+  flyMesh.castShadow=true;flyMesh.visible=false;
+  scene.add(flyMesh);
+
+  // Dummy extras
+  if(selectedProj===3){
+    // head
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,10),mat);
+    head.position.y=0.55;projMesh.add(head);
+    const head2=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,10),mat.clone());
+    head2.position.y=0.55;flyMesh.add(head2);
+  }
+}
+
+function updateProjInfo(){
+  const d=projDefs[selectedProj];
+  const t=windTurns/34;
+  const energy=t*t*300;
+  document.getElementById('piName').textContent=d.name;
+  document.getElementById('piMass').textContent=d.mass+' kg';
+  // Equivalent drop height: E = mgh → h = E/(mg)
+  const h_m=energy>0 ? energy/(d.mass*9.8) : 0;
+  const h_ft=h_m*3.281;
+  document.getElementById('piDrop').textContent=h_m>0?h_ft.toFixed(1)+' ft drop':'—';
+}
+
+buildProjectile();
+updateProjInfo();
+
+// ── Projectile button wiring ──
+document.querySelectorAll('.proj-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.proj-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    selectedProj=parseInt(b.dataset.idx);
+    buildProjectile();updateProjInfo();
+    if(simState==='idle')projMesh.visible=true;
+  });
+});
+
+// ════════════════════════════════════════════════════════════
+//  PARTICLE SYSTEM
+// ════════════════════════════════════════════════════════════
+const PC=400;
+const pPos=new Float32Array(PC*3);
+const pVel=[];
+for(let i=0;i<PC;i++){pPos[i*3+1]=-200;pVel.push({x:0,y:0,z:0,life:0,on:false});}
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+const pMat=new THREE.PointsMaterial({color:0xff8800,size:0.12,transparent:true,opacity:0.85});
+const pSys=new THREE.Points(pGeo,pMat);scene.add(pSys);
+
+function burst(origin,count,speed,col){
+  let n=0;
+  for(let i=0;i<PC&&n<count;i++){
+    if(!pVel[i].on){
+      pPos[i*3]=origin.x+(Math.random()-0.5)*0.6;
+      pPos[i*3+1]=origin.y+(Math.random()-0.5)*0.4;
+      pPos[i*3+2]=origin.z+(Math.random()-0.5)*0.6;
+      pVel[i].x=(Math.random()-0.5)*speed;
+      pVel[i].y=Math.random()*speed*0.6+speed*0.3;
+      pVel[i].z=(Math.random()-0.5)*speed;
+      pVel[i].life=1.2;pVel[i].on=true;n++;
+    }
+  }
+  if(col)pMat.color.setHex(col);
+  pGeo.attributes.position.needsUpdate=true;
+}
+
+// ── Trail (for projectile arc) ──
+const trailMax=200;
+const trailGeo=new THREE.BufferGeometry();
+const trailPos=new Float32Array(trailMax*3);
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+const trailMat=new THREE.LineBasicMaterial({color:0xff6600,transparent:true,opacity:0.5});
+const trailLine=new THREE.Line(trailGeo,trailMat);
+trailLine.visible=false;scene.add(trailLine);
+let trailIdx=0;
+
+// ════════════════════════════════════════════════════════════
+//  STATE MACHINE — Controls & Actions
+// ════════════════════════════════════════════════════════════
+
+const slider=document.getElementById('windSlider');
+slider.addEventListener('input',()=>{
+  windTurns=parseInt(slider.value);
+  const fullTurns=(windTurns/4).toFixed(windTurns%4===0?0:1);
+  document.getElementById('turnDisp').textContent=fullTurns+' / 8.5 turns';
+  document.getElementById('btnFire').disabled=windTurns===0||simState!=='idle';
+  updateStats();updateProjInfo();
+});
+
+function updateStats(){
+  const t=windTurns/34;
+  const fullTurns=(windTurns/4);
+  // Realistic: a pair of springs for a 250lb door lifts ~250-350 lbs at full wind
+  const liftForce=Math.round(t*350);
+  const energy=Math.round(t*t*300);
+  const stress=Math.round(t*200);
+  document.getElementById('sTorque').textContent=liftForce+' lbs';
+  document.getElementById('sEnergy').textContent=energy+' J';
+  document.getElementById('sStress').textContent=stress+' ksi';
+  document.getElementById('eSpringVal').textContent=energy+' J';
+  document.getElementById('eSpringBar').style.width=(energy/500*100)+'%';
+
+  let dng,col,bg;
+  if(t<0.2){dng='LOW';col='var(--energy)';bg='transparent';}
+  else if(t<0.45){dng='MODERATE';col='var(--accent)';bg='rgba(245,158,11,0.05)';}
+  else if(t<0.7){dng='HIGH';col='#ff8800';bg='rgba(255,136,0,0.06)';}
+  else if(t<0.92){dng='EXTREME';col='var(--danger)';bg='rgba(255,42,42,0.08)';}
+  else{dng='☠ CRITICAL';col='#ff0040';bg='rgba(255,0,64,0.1)';}
+  document.getElementById('dangerLevel').textContent=dng;
+  document.getElementById('dangerLevel').style.color=col;
+  document.getElementById('dangerBox').style.borderColor=col;
+  document.getElementById('dangerBox').style.background=bg;
+}
+
+function doFire(){
+  if(simState!=='idle'||windTurns===0)return;
+  simState='winding_release';fireTime=0;timeScale=1;
+  slider.disabled=true;
+  document.getElementById('btnFire').disabled=true;
+  document.getElementById('resultPopup').classList.remove('show');
+
+  // Save camera to return to after reset
+  camPreLaunch={theta:camState.theta,phi:camState.phi,dist:camState.dist,target:{...camState.target}};
+  camTracking=true;
+  camAnimating=false;
+
+  const t=windTurns/34;
+  const energy=t*t*300;
+  const mass=projDefs[selectedProj].mass;
+  const speed_ms=Math.sqrt(2*energy/mass); // m/s
+  const speed_fps=speed_ms*3.281; // ft/s
+  const ang=Math.PI/4;
+
+  // Visual velocities in ft/s (1 scene unit = 1 foot)
+  launchVx=speed_fps*Math.cos(ang);
+  launchVy=speed_fps*Math.sin(ang);
+
+  const impactF=mass*speed_ms/0.05; // Newtons
+
+  lastResult={speed:speed_ms.toFixed(1),dist:null,height:null,impact:Math.round(impactF)};
+  flightPeakY=0;
+  trailIdx=0;trailLine.visible=false;
+}
+
+function doReplay(){
+  if(!lastResult)return;
+  simState='winding_release';fireTime=0;timeScale=0.15;
+  document.getElementById('slowmoTag').classList.add('show');
+  document.getElementById('btnReplay').disabled=true;
+  document.getElementById('resultPopup').classList.remove('show');
+  projMesh.visible=true;flyMesh.visible=false;
+  trailIdx=0;trailLine.visible=false;
+  flightPeakY=0;
+  camTracking=true;
+  // Snap camera back to catapult for replay
+  if(camPreLaunch){
+    camState.target.x=camPreLaunch.target.x;
+    camState.target.y=camPreLaunch.target.y;
+    camState.target.z=camPreLaunch.target.z;
+    applyCam(camState);
+  }
+  // Reset particles
+  pVel.forEach(v=>v.on=false);
+  for(let i=0;i<PC;i++)pPos[i*3+1]=-200;
+  pGeo.attributes.position.needsUpdate=true;
+}
+
+function doReset(){
+  simState='idle';fireTime=0;timeScale=1;
+  slider.disabled=false;
+  document.getElementById('btnFire').disabled=windTurns===0;
+  document.getElementById('btnReplay').disabled=true;
+  document.getElementById('slowmoTag').classList.remove('show');
+  document.getElementById('resultPopup').classList.remove('show');
+  projMesh.visible=true;flyMesh.visible=false;trailLine.visible=false;
+  document.getElementById('sVel').textContent='—';
+  document.getElementById('sDist').textContent='—';
+  document.getElementById('sHeight').textContent='—';
+  document.getElementById('sImpact').textContent='—';
+  // Clear particles
+  pVel.forEach(v=>v.on=false);
+  for(let i=0;i<PC;i++)pPos[i*3+1]=-200;
+  pGeo.attributes.position.needsUpdate=true;
+  trailIdx=0;
+  // Stop tracking and smoothly return camera
+  camTracking=false;
+  if(camPreLaunch){
+    camFrom={theta:camState.theta,phi:camState.phi,dist:camState.dist,target:{...camState.target}};
+    camTo={...camPreLaunch,target:{...camPreLaunch.target}};
+    camT=0;camAnimating=true;
+  }
+}
+
+// Popup click to dismiss and reset
+document.getElementById('resultPopup').addEventListener('click', ()=>{
+  doReset();
+});
+
+// ════════════════════════════════════════════════════════════
+//  ANIMATION LOOP
+// ════════════════════════════════════════════════════════════
+const clock=new THREE.Clock();
+let elapsed=0;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const rawDt=Math.min(clock.getDelta(),0.05);
+  const dt=rawDt*timeScale;
+  elapsed+=rawDt;
+
+  const t=windTurns/34;
+
+  // ── Camera animation ──
+  if(camAnimating){
+    camT+=rawDt*2.5;
+    if(camT>=1){camT=1;camAnimating=false;}
+    const e=1-Math.pow(1-camT,3); // ease-out cubic
+    camState.theta=camFrom.theta+(camTo.theta-camFrom.theta)*e;
+    camState.phi=camFrom.phi+(camTo.phi-camFrom.phi)*e;
+    camState.dist=camFrom.dist+(camTo.dist-camFrom.dist)*e;
+    camState.target.x=camFrom.target.x+(camTo.target.x-camFrom.target.x)*e;
+    camState.target.y=camFrom.target.y+(camTo.target.y-camFrom.target.y)*e;
+    camState.target.z=camFrom.target.z+(camTo.target.z-camFrom.target.z)*e;
+    applyCam(camState);
+  }
+
+  // ── Spring coil visual ──
+  const squeeze=1-t*0.35;
+  const windOff=t*Math.PI*4;
+  springCoils.forEach((c,i)=>{
+    const ang=c.baseAngle+windOff;
+    const r=0.28*squeeze;
+    c.mesh.position.y=Math.cos(ang)*r;
+    c.mesh.position.x=Math.sin(ang)*r;
+    c.mesh.position.z=c.baseZ*squeeze;
+    // Color shift
+    const rr=0.6+t*0.4, gg=0.6-t*0.45, bb=0.6-t*0.5;
+    c.mat.color.setRGB(rr,gg,bb);
+    c.mat.emissive.setRGB(t*0.35,t*0.06,0);
+    // Vibration at high wind
+    if(t>0.55 && simState==='idle'){
+      const v=(t-0.55)*0.012;
+      c.mesh.position.y+=Math.sin(elapsed*45+i*0.8)*v;
+      c.mesh.position.x+=Math.cos(elapsed*40+i*0.6)*v;
+    }
+  });
+
+  // Warning light
+  warnLight.intensity = t>0.5 && simState==='idle' ? 1.2+Math.sin(elapsed*5)*1.0
+    : (simState!=='idle' ? 2.5 : 0);
+
+  // ── Arm angle ──
+  if(simState==='idle'){
+    // Arm tilts LEFT (positive z = counterclockwise) as spring winds
+    armPivot.rotation.z = t*1.3;
+  }
+  else if(simState==='winding_release'){
+    fireTime+=dt;
+    const swingDur=0.35;
+    if(fireTime<swingDur){
+      const s=fireTime/swingDur;
+      const eased=1-Math.pow(1-s,4);
+      // Swing from left (t*1.3) to right (-0.9)
+      armPivot.rotation.z = t*1.3 - eased*(t*1.3+0.9);
+    } else {
+      // Release projectile — arm past vertical tilted right
+      armPivot.rotation.z = -0.9;
+      if(projMesh.visible){
+        projMesh.visible=false;
+        flyMesh.visible=true;
+        // World pos of basket tip
+        const wp=new THREE.Vector3(0,6.35,0);
+        armPivot.localToWorld(wp);
+        catapultRoot.localToWorld(new THREE.Vector3()); // ensure chain
+        flightOrigin.set(wp.x,wp.y,wp.z);
+        flightT=0;
+        flyMesh.position.copy(flightOrigin);
+        simState='flight';
+        trailLine.visible=true;
+        trailIdx=0;
+      }
+    }
+  }
+  else if(simState==='flight'){
+    flightT+=dt;
+    const fx=flightOrigin.x+launchVx*flightT;
+    const fy=flightOrigin.y+launchVy*flightT-16.1*flightT*flightT; // gravity in ft/s²
+    const fz=flightOrigin.z;
+    flyMesh.position.set(fx,Math.max(0.3,fy),fz);
+    flyMesh.rotation.x+=dt*6;
+    flyMesh.rotation.z+=dt*4;
+
+    // Track actual peak height above ground
+    if(fy>flightPeakY) flightPeakY=fy;
+
+    // ── Camera tracking: smoothly follow projectile ──
+    if(camTracking && !dragging){
+      const lerpSpeed=3.0*rawDt; // use rawDt so tracking works in slow-mo too
+      camState.target.x+=(fx-camState.target.x)*lerpSpeed;
+      camState.target.y+=(Math.max(1.5,fy)-camState.target.y)*lerpSpeed;
+      camState.target.z+=(fz-camState.target.z)*lerpSpeed;
+      applyCam(camState);
+    }
+
+    // Trail
+    if(trailIdx<trailMax){
+      trailPos[trailIdx*3]=fx;
+      trailPos[trailIdx*3+1]=Math.max(0.3,fy);
+      trailPos[trailIdx*3+2]=fz;
+      trailIdx++;
+      trailGeo.setDrawRange(0,trailIdx);
+      trailGeo.attributes.position.needsUpdate=true;
+    }
+
+    // Impact check
+    if(fy<=0.35 && flightT>0.15){
+      flyMesh.position.y=0.3;
+      simState='impact';
+
+      // Compute ACTUAL distance from catapult and peak height
+      const actualDist=fx.toFixed(1); // distance from catapult at origin
+      const actualHeight=flightPeakY.toFixed(1);
+      lastResult.dist=actualDist;
+      lastResult.height=actualHeight;
+
+      // Flash
+      document.getElementById('impactFlash').classList.add('flash');
+      setTimeout(()=>document.getElementById('impactFlash').classList.remove('flash'),120);
+
+      // Particles
+      const projColor=[0x222222,0xaa9966,0x33aa44,0xddaa33][selectedProj];
+      burst(flyMesh.position, 150, 0.4, projColor);
+      setTimeout(()=>burst(flyMesh.position,60,0.2,0x998866),80);
+
+      // Update HUD with actual measured values
+      document.getElementById('sVel').textContent=lastResult.speed+' m/s';
+      document.getElementById('sDist').textContent=actualDist+' ft';
+      document.getElementById('sHeight').textContent=actualHeight+' ft';
+      document.getElementById('sImpact').textContent=lastResult.impact.toLocaleString()+' N';
+
+      // Result popup
+      document.getElementById('rpVel').textContent=lastResult.speed;
+      document.getElementById('rpDist').textContent=actualDist;
+      document.getElementById('rpHeight').textContent=actualHeight;
+      document.getElementById('resultPopup').classList.add('show');
+
+      document.getElementById('btnReplay').disabled=false;
+      document.getElementById('slowmoTag').classList.remove('show');
+      timeScale=1;
+    }
+  }
+  else if(simState==='impact'){
+    // Let fly mesh settle / bounce
+    flyMesh.rotation.x+=rawDt*2*(Math.max(0,1-elapsed*0.3));
+  }
+
+  // ── Particles ──
+  let pNeed=false;
+  for(let i=0;i<PC;i++){
+    const v=pVel[i];
+    if(v.on){
+      v.life-=rawDt*0.9;
+      if(v.life<=0){v.on=false;pPos[i*3+1]=-200;}
+      else{
+        pPos[i*3]+=v.x*rawDt*6;
+        pPos[i*3+1]+=v.y*rawDt*6; v.y-=rawDt*4;
+        pPos[i*3+2]+=v.z*rawDt*6;
+        if(pPos[i*3+1]<0.05){pPos[i*3+1]=0.05;v.y*=-0.3;} // bounce
+      }
+      pNeed=true;
+    }
+  }
+  if(pNeed)pGeo.attributes.position.needsUpdate=true;
+
+  renderer.render(scene,camera);
+}
+animate();
+updateStats();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+</script>
+</body>
+</html>

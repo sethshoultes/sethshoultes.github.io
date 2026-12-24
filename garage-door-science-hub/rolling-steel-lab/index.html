@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rolling Steel Doors Lab — Garage Door Science</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<title>Rolling Steel Doors Lab | Garage Door Science</title>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Source+Sans+Pro:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -12,7 +11,7 @@
 --bg:#08090c;--surface:#11131a;--surface2:#181b24;--border:#252833;
 --accent:#f97316;--accent2:#fb923c;--accentDim:#7c2d12;
 --steel:#94a3b8;--steelBright:#cbd5e1;
---text:#e2e4ea;--text2:#8a8fa0;--text3:#555a6d;
+--text:#e2e4ea;--text2:#a9aebd;--text3:#a9aebd;
 --danger:#ef4444;--success:#22c55e;--warn:#f59e0b;
 }
 body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-serif;line-height:1.65;overflow-x:hidden}
@@ -23,27 +22,31 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 .hero h1{font-family:'Oswald',sans-serif;font-weight:700;font-size:clamp(2rem,5.5vw,4.2rem);text-transform:uppercase;letter-spacing:.06em;line-height:1.1;margin-bottom:.4rem}
 .hero h1 .steel{color:var(--steel)}
 .hero h1 .orange{color:var(--accent)}
-.hero .sub{font-family:'JetBrains Mono',monospace;font-size:clamp(.65rem,1.2vw,.85rem);color:var(--text2);letter-spacing:.18em;text-transform:uppercase}
+.hero .sub{font-family:'JetBrains Mono',monospace;font-size:.9rem;color:var(--text2);letter-spacing:.18em;text-transform:uppercase}
 .hero .stat-row{display:flex;gap:2rem;justify-content:center;margin-top:1.5rem;flex-wrap:wrap}
 .hero .stat{text-align:center}
 .hero .stat-num{font-family:'Oswald',sans-serif;font-size:2rem;font-weight:700;color:var(--accent)}
-.hero .stat-label{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text2);letter-spacing:.12em;text-transform:uppercase}
+.hero .stat-label{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);letter-spacing:.06em;text-transform:uppercase}
+.hero .src{max-width:640px;margin:1.2rem auto 0}
+.src{display:block;margin-top:.6rem;font-size:.9rem;color:var(--text2)}
+.src a,.comparison-table a{color:var(--accent2)}
+.model-note{color:var(--text2);font-size:1rem;max-width:750px;margin:0 0 1rem}
 
 .nav{position:sticky;top:0;z-index:100;background:rgba(8,9,12,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);overflow-x:auto;white-space:nowrap}
 .nav-inner{display:flex;max-width:1300px;margin:0 auto}
-.nav a{display:inline-block;padding:.8rem 1.1rem;color:var(--text2);text-decoration:none;font-family:'Oswald',sans-serif;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent;transition:all .3s}
+.nav a{display:inline-block;padding:.8rem 1.1rem;color:var(--text2);text-decoration:none;font-family:'Oswald',sans-serif;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid transparent;transition:all .3s}
 .nav a:hover,.nav a.active{color:var(--accent);border-bottom-color:var(--accent)}
 
 .section{max-width:1300px;margin:0 auto;padding:4rem 2rem;opacity:0;transform:translateY(25px);transition:opacity .7s,transform .7s}
 .section.visible{opacity:1;transform:translateY(0)}
-.section-tag{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--accent);letter-spacing:.2em;text-transform:uppercase;margin-bottom:.35rem}
+.section-tag{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:.35rem}
 .section-title{font-family:'Oswald',sans-serif;font-size:clamp(1.5rem,3.5vw,2.6rem);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem}
 .section-desc{color:var(--text2);font-size:1rem;max-width:750px;margin-bottom:2rem}
 
 .canvas-wrap{position:relative;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:1.5rem}
 .canvas-wrap canvas{width:100%!important;height:100%!important;display:block}
 
-.ctrl-btn{background:rgba(8,9,12,.88);border:1px solid var(--border);color:var(--text);padding:.4rem .75rem;border-radius:4px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.04em;transition:all .2s;white-space:nowrap;-webkit-appearance:none;appearance:none;line-height:1.4}
+.ctrl-btn{background:rgba(8,9,12,.88);border:1px solid var(--border);color:var(--text);padding:.4rem .75rem;border-radius:4px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.85rem;letter-spacing:.02em;transition:all .2s;white-space:nowrap;-webkit-appearance:none;appearance:none;line-height:1.4}
 .ctrl-btn:hover{border-color:var(--accent);color:var(--accent)}
 .ctrl-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 
@@ -51,34 +54,36 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 .info-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.2rem;transition:border-color .3s}
 .info-card:hover{border-color:var(--accent)}
 .info-card h3{font-family:'Oswald',sans-serif;font-size:.95rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-bottom:.5rem}
-.info-card p{color:var(--text2);font-size:.88rem;line-height:1.55}
+.info-card p{color:var(--text2);font-size:1rem;line-height:1.55}
 
 .readout{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.2rem 0}
 .readout-item{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.7rem .9rem;min-width:110px;flex:1}
-.readout-label{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text2);text-transform:uppercase;letter-spacing:.12em}
+.readout-label{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
 .readout-value{font-family:'JetBrains Mono',monospace;font-size:1.2rem;font-weight:600;margin-top:.15rem}
-.readout-unit{font-size:.65rem;color:var(--text2);font-weight:400}
+.readout-unit{font-size:.85rem;color:var(--text2);font-weight:400}
 
 .callout{background:rgba(249,115,22,.06);border:1px solid rgba(249,115,22,.18);border-left:4px solid var(--accent);border-radius:0 8px 8px 0;padding:1.2rem;margin:1.5rem 0}
 .callout h4{font-family:'Oswald',sans-serif;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.3rem;font-size:.9rem}
-.callout p{color:var(--text2);font-size:.85rem}
+.callout p{color:var(--text2);font-size:1rem}
 
 .warning-box{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.18);border-left:4px solid var(--danger);border-radius:0 8px 8px 0;padding:1.2rem;margin:1.5rem 0}
 .warning-box h4{font-family:'Oswald',sans-serif;color:var(--danger);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.3rem;font-size:.9rem}
-.warning-box p{color:var(--text2);font-size:.85rem}
+.warning-box p{color:var(--text2);font-size:1rem}
 
-.comparison-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:.85rem}
-.comparison-table th{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding:.8rem;text-align:left;border-bottom:2px solid var(--border);font-size:.8rem}
+.comparison-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:1rem}
+.comparison-table th{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding:.8rem;text-align:left;border-bottom:2px solid var(--border);font-size:.95rem}
 .comparison-table td{padding:.65rem .8rem;border-bottom:1px solid var(--border);color:var(--text2)}
 .comparison-table tr:hover td{background:var(--surface)}
-.comparison-table .good{color:var(--success)}
-.comparison-table .mid{color:var(--warn)}
-.comparison-table .poor{color:var(--danger)}
 
 .divider{height:1px;background:var(--border);margin:0}
-.footer{text-align:center;padding:2.5rem 2rem;color:var(--text3);font-size:.75rem;border-top:1px solid var(--border)}
+.footer{text-align:center;padding:2.5rem 2rem;color:var(--text3);font-size:.9rem;border-top:1px solid var(--border)}
 
-@media(max-width:768px){.section{padding:2.5rem 1rem}.info-grid{grid-template-columns:1fr}.readout-item{min-width:90px}.comparison-table{font-size:.75rem}}
+@media(max-width:768px){.section{padding:2.5rem 1rem}.info-grid{grid-template-columns:minmax(0,1fr)}.readout-item{min-width:120px}
+.nav{position:static;overflow-x:visible;white-space:normal}.nav-inner{flex-wrap:wrap}
+.comparison-table,.comparison-table tbody,.comparison-table tr,.comparison-table td{display:block}
+.comparison-table thead{display:none}.comparison-table tr{border-bottom:1px solid var(--border);padding:.8rem 0}
+.comparison-table td{border:0;padding:.25rem 0}.comparison-table td:first-child{color:var(--accent);font-weight:600}
+.comparison-table td[data-t]::before{content:attr(data-t) ": ";color:var(--text);font-weight:600}}
 </style>
 </head>
 <body>
@@ -89,10 +94,11 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <h1><span class="steel">Rolling Steel</span> <span class="orange">Doors</span> Lab</h1>
 <div class="sub">Coiling Mechanics · Slat Construction · Fire Rating · Applications</div>
 <div class="stat-row">
-<div class="stat"><div class="stat-num">40'×30'</div><div class="stat-label">Max Opening Size</div></div>
-<div class="stat"><div class="stat-num">500K+</div><div class="stat-label">Cycle Life (High-Perf)</div></div>
-<div class="stat"><div class="stat-num">4 hr</div><div class="stat-label">Max Fire Rating</div></div>
+<div class="stat"><div class="stat-num">60+ ft</div><div class="stat-label">Widest or tallest made</div></div>
+<div class="stat"><div class="stat-num">1,000,000</div><div class="stat-label">Cycles, one fast model</div></div>
+<div class="stat"><div class="stat-num">4 hr</div><div class="stat-label">Longest fire rating</div></div>
 </div>
+<p class="src">One cycle is the door opening and closing once. Sources: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a> for size and fire rating, <a href="https://www.cooksondoor.com/product/products/high-performance-doors" target="_blank" rel="noopener">Cookson high-performance doors</a> for cycles (its Extreme 1024 model).</p>
 </div>
 </div>
 
@@ -110,23 +116,24 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <div class="section" id="anatomy">
 <div class="section-tag">01 / Components</div>
 <div class="section-title">Rolling Door Anatomy</div>
-<div class="section-desc">A rolling steel door is fundamentally different from a sectional garage door. Instead of hinged panels riding on tracks, it uses interlocking steel slats that coil around a barrel above the opening — like a giant steel window shade.</div>
+<div class="section-desc">A rolling steel door works differently from a sectional garage door. Instead of hinged panels riding on tracks, it has interlocking steel slats that coil around a barrel above the opening, like a big steel window shade.</div>
 
 <div class="canvas-wrap" style="height:520px">
-<div id="anatomy3d" style="width:100%;height:100%"></div>
+<canvas id="anatomyCanvas"></canvas>
 </div>
 <div style="display:flex;gap:.35rem;margin-bottom:1rem;flex-wrap:wrap">
-<button class="ctrl-btn active" onclick="setAnatomyView(0)">Assembled</button>
-<button class="ctrl-btn" onclick="setAnatomyView(1)">Exploded</button>
+<button class="ctrl-btn active" onclick="setAnatomyView(0)">Full View</button>
+<button class="ctrl-btn" onclick="setAnatomyView(1)">Curtain Detail</button>
+<button class="ctrl-btn" onclick="setAnatomyView(2)">Barrel Detail</button>
 </div>
 
 <div class="info-grid">
-<div class="info-card"><h3>Curtain (Slats)</h3><p>The visible "door" — interlocking roll-formed steel slats that create a continuous curtain. Each slat hooks into the one above via a curved interlocking profile. Slats are typically 2-3 inches tall and available in 18-26 gauge galvanized steel, stainless steel, or aluminum. End locks at each slat end prevent lateral separation and add wind resistance.</p></div>
-<div class="info-card"><h3>Barrel (Pipe Shaft)</h3><p>A steel pipe at the top of the opening around which the curtain coils. The barrel houses the torsion spring that counterbalances the curtain's weight. The barrel is supported by bracket plates on each side and concealed by a hood. Barrel diameter depends on door size — larger doors need larger barrels to accommodate the coiled curtain.</p></div>
-<div class="info-card"><h3>Guides</h3><p>Vertical steel channels on each side of the opening that the curtain rides in. Guides keep the curtain aligned and prevent it from swaying. They're typically L-shaped or U-shaped channels bolted to the wall or jamb. The gap between the guide and the slat edge is tight enough to prevent prying but loose enough for smooth operation.</p></div>
-<div class="info-card"><h3>Bottom Bar</h3><p>A heavy steel angle or channel at the bottom of the curtain. It adds rigidity, prevents the curtain from over-traveling, and typically holds the astragal (rubber seal) that seals against the floor. On motorized doors, the bottom bar may include a sensing edge that triggers auto-reverse on contact with an obstruction.</p></div>
-<div class="info-card"><h3>Hood</h3><p>A non-structural sheet metal cover that conceals and protects the barrel, coiled curtain, and spring mechanism. Hoods can be round, flat, or custom-shaped. On exterior installations, the hood prevents weather from degrading the spring and curtain coil. Required by OSHA and UL 325 on power-operated doors to prevent contact with moving parts.</p></div>
-<div class="info-card"><h3>Counterbalance Spring</h3><p>A torsion spring inside the barrel that stores energy as the door closes and releases it to assist opening. Computer-matched to the curtain weight for smooth operation. Spring types include helical torsion (standard), oil-tempered (high-cycle), and motor-driven (springless). High-cycle springs rated for 100,000+ cycles are available for heavy-use applications.</p></div>
+<div class="info-card"><h3>Curtain (Slats)</h3><p>The part you see. Each slat hooks into the one above it to make one continuous curtain. Slats come in steel, stainless steel and aluminum. Endlocks on the slat ends stop them from sliding sideways.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>, <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Barrel</h3><p>The round member across the top of the opening. It holds up the curtain, and the counterbalance springs sit inside it. Bracket plates at each end hold the barrel up.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Guides</h3><p>The upright channels on each side of the opening. They hold the edges of the curtain as it travels and close the gap between the curtain and the wall.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Bottom Bar</h3><p>The bar that stiffens the bottom of the curtain. A flexible seal under it, called an astragal, presses against the floor. Some motorized doors also have a sensing edge here that stops or reverses the door when it touches something.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Hood</h3><p>The housing across the top of the opening. It covers the barrel, the springs and the coiled curtain.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Counterbalance Spring</h3><p>Torsion springs inside the barrel balance the weight of the hanging curtain, so the door takes less effort to lift. Cookson says its rolling doors are designed for up to 50,000 open and close cycles.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>, <a href="https://www.cooksondoor.com/product/products/rolling-doors" target="_blank" rel="noopener">Cookson rolling doors</a>.</span></p></div>
 </div>
 </div>
 <div class="divider"></div>
@@ -135,10 +142,10 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <div class="section" id="coiling">
 <div class="section-tag">02 / How It Works</div>
 <div class="section-title">Coiling Mechanism</div>
-<div class="section-desc">Watch how the curtain rolls up and down. The spring-loaded barrel does the heavy lifting — as the door closes, it winds the spring, storing energy. When opening, the spring releases that energy, assisting the motor or manual lift.</div>
+<div class="section-desc">Watch the curtain roll up and down. As the door closes, it winds the spring inside the barrel. As the door opens, the spring unwinds and helps lift the curtain.</div>
 
 <div class="canvas-wrap" style="height:500px">
-<div id="coiling3d" style="width:100%;height:100%"></div>
+<canvas id="coilingCanvas"></canvas>
 </div>
 <div style="display:flex;gap:.35rem;margin-bottom:1rem;flex-wrap:wrap">
 <button class="ctrl-btn" onclick="coilOpen()">Open Door</button>
@@ -146,16 +153,17 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <button class="ctrl-btn" onclick="coilStop()">Stop</button>
 </div>
 
+<p class="model-note">This is a drawing of an example door. The readouts follow the drawing. They aren't measurements of a real one.</p>
 <div class="readout">
-<div class="readout-item"><div class="readout-label">Door Position</div><div class="readout-value" id="coilPos">Closed<span class="readout-unit"> (100%)</span></div></div>
-<div class="readout-item"><div class="readout-label">Spring Tension</div><div class="readout-value" id="coilSpring" style="color:var(--accent)">Maximum</div></div>
-<div class="readout-item"><div class="readout-label">Coil Wraps</div><div class="readout-value" id="coilWraps">0</div></div>
-<div class="readout-item"><div class="readout-label">Operation</div><div class="readout-value" id="coilOp">IDLE</div></div>
+<div class="readout-item"><div class="readout-label">Door Position</div><div class="readout-value" id="coilPos">Closed<span class="readout-unit"> (0% open)</span></div></div>
+<div class="readout-item"><div class="readout-label">Spring Tension</div><div class="readout-value" id="coilSpring" style="color:var(--danger)">High</div></div>
+<div class="readout-item"><div class="readout-label">Operation</div><div class="readout-value" id="coilOp">Stopped</div></div>
 </div>
+<p class="model-note">A spring can still hold force when the door is open. Leave it to a technician.</p>
 
 <div class="callout">
-<h4>⚡ Spring Energy</h4>
-<p>The counterbalance spring is under maximum tension when the door is fully closed and minimum tension when fully open — just like a sectional door's torsion spring. Both systems store energy during closing and release it to assist opening. The key difference is the mechanism: a sectional door winds cables around drums to lift panels on tracks, while a rolling door coils the entire curtain directly around the spring-loaded barrel. Because the full curtain weight hangs vertically (no track support), the spring must counterbalance significantly more — a 20-foot-wide rolling steel service door curtain can weigh 800+ pounds.</p>
+<h4>⚡ Spring Tension</h4>
+<p>The spring holds the most tension when the door is closed, because that's when the most curtain is hanging. The pull eases as the curtain rolls up. The balance isn't perfect all the way: a rolling door is usually a little out of balance for part of its travel, and that's normal. A spring under tension is a job for a trained technician.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/12/TDS272.pdf" target="_blank" rel="noopener">DASMA data sheet 272</a>.</span></p>
 </div>
 </div>
 <div class="divider"></div>
@@ -164,10 +172,10 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <div class="section" id="slat-types">
 <div class="section-tag">03 / Construction</div>
 <div class="section-title">Slat Profiles & Types</div>
-<div class="section-desc">The slat profile determines the door's strength, insulation, and appearance. Different applications call for different slat designs — from solid security to perforated ventilation to insulated climate control.</div>
+<div class="section-desc">The shape of the slat changes how the door looks, how well it insulates, and how much air and light it lets through. Pick a type to see it.</div>
 
 <div class="canvas-wrap" style="height:420px">
-<div id="slat3d" style="width:100%;height:100%"></div>
+<canvas id="slatCanvas"></canvas>
 </div>
 <div style="display:flex;gap:.35rem;margin-bottom:1rem;flex-wrap:wrap">
 <button class="ctrl-btn active" onclick="setSlatType(0)">Flat Slat</button>
@@ -176,13 +184,15 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <button class="ctrl-btn" onclick="setSlatType(3)">Perforated</button>
 <button class="ctrl-btn" onclick="setSlatType(4)">Grille (Rods/Links)</button>
 </div>
+<p class="model-note" id="slatDesc"></p>
 
 <div class="readout">
 <div class="readout-item"><div class="readout-label">Profile</div><div class="readout-value" id="slatProfile">Flat Slat</div></div>
-<div class="readout-item"><div class="readout-label">R-Value</div><div class="readout-value" id="slatR">R-0</div></div>
-<div class="readout-item"><div class="readout-label">Wind Rating</div><div class="readout-value" id="slatWind">Standard</div></div>
-<div class="readout-item"><div class="readout-label">Visibility</div><div class="readout-value" id="slatVis">None</div></div>
+<div class="readout-item"><div class="readout-label">Insulation</div><div class="readout-value" id="slatR">None</div></div>
+<div class="readout-item"><div class="readout-label">Airflow</div><div class="readout-value" id="slatAir">None</div></div>
+<div class="readout-item"><div class="readout-label">See Through It</div><div class="readout-value" id="slatVis">No</div></div>
 </div>
+<p class="src">Sources: <a href="https://www.cooksondoor.com/product/products/insulated-doors" target="_blank" rel="noopener">Cookson insulated doors</a>, <a href="https://www.cooksondoor.com/product/products/counter-shutters" target="_blank" rel="noopener">Cookson counter doors</a> (perforated slats), <a href="https://www.clopaydoor.com/commercial-door-products/commercial-grilles" target="_blank" rel="noopener">Clopay rolling grilles</a>. Rolling doors of any size can be designed for the wind loads in the building code, so ask for the wind rating of the exact door: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>.</p>
 </div>
 <div class="divider"></div>
 
@@ -190,29 +200,26 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <div class="section" id="vs-sectional">
 <div class="section-tag">04 / Comparison</div>
 <div class="section-title">Rolling Steel vs Sectional Doors</div>
-<div class="section-desc">These are fundamentally different door systems. Each has clear advantages depending on the application. Understanding the trade-offs helps specify the right door for the job.</div>
+<div class="section-desc">These two doors work in different ways, and each suits different jobs. Here is what we can back up about each one.</div>
 
 <table class="comparison-table">
 <thead><tr><th>Feature</th><th>Rolling Steel</th><th>Sectional</th></tr></thead>
 <tbody>
-<tr><td>Opening Size</td><td class="good">Up to 40'W × 30'H</td><td>Up to ~24'W × 18'H</td></tr>
-<tr><td>Ceiling Space</td><td class="good">Minimal — coils above opening</td><td class="poor">Requires full backroom depth</td></tr>
-<tr><td>Security</td><td class="good">Interlocking steel slats</td><td>Moderate — panels can be pried</td></tr>
-<tr><td>Insulation (max)</td><td>R-10 (foam-filled slats)</td><td class="good">R-18 (polyurethane injected)</td></tr>
-<tr><td>Cycle Life</td><td class="good">25K–500K+ cycles</td><td>10K–50K cycles</td></tr>
-<tr><td>Fire Rating</td><td class="good">Up to 4 hours</td><td class="poor">Not typically fire-rated</td></tr>
-<tr><td>Wind Load</td><td class="good">Engineered to spec, missile-rated</td><td>Available but fewer options</td></tr>
-<tr><td>Repair</td><td class="good">Individual slats replaceable</td><td>Whole panels must be replaced</td></tr>
-<tr><td>Residential Use</td><td class="poor">Uncommon — commercial aesthetic</td><td class="good">Standard residential door</td></tr>
-<tr><td>Cost</td><td>Higher — $2K-$15K+</td><td class="good">Lower — $800-$5K</td></tr>
-<tr><td>Noise</td><td class="mid">Louder (metal-on-metal)</td><td class="good">Quieter (nylon rollers)</td></tr>
-<tr><td>Appearance Options</td><td>Limited — industrial aesthetic</td><td class="good">Carriage, modern, traditional</td></tr>
+<tr><td>Opening size</td><td data-t="Rolling steel">Made in widths or heights from under 2 feet to over 60 feet (<a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>)</td><td data-t="Sectional">Depends on the door model and its track</td></tr>
+<tr><td>Space above</td><td data-t="Rolling steel">Little. The door coils onto itself above the opening (<a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>)</td><td data-t="Sectional">More. The door slides back under the ceiling on tracks</td></tr>
+<tr><td>Security</td><td data-t="Rolling steel">“High levels of security against forced entry” (<a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>)</td><td data-t="Sectional">Depends on the door and its lock</td></tr>
+<tr><td>Insulation</td><td data-t="Rolling steel">Foam-filled slats. Cookson’s Thermiser Max has 7/8 inch of foam (<a href="https://www.cooksondoor.com/product/products/insulated-doors" target="_blank" rel="noopener">Cookson insulated doors</a>)</td><td data-t="Sectional">Can be thicker. The trade group’s worked example has 1 3/8 to 1 7/8 inches of foam (<a href="https://www.dasma.com/wp-content/uploads/2022/09/TDS163..pdf" target="_blank" rel="noopener">DASMA data sheet 163</a>)</td></tr>
+<tr><td>Cycles</td><td data-t="Rolling steel">Up to 50,000 for Cookson rolling doors (<a href="https://www.cooksondoor.com/product/products/rolling-doors" target="_blank" rel="noopener">Cookson rolling doors</a>), and 1,000,000 for one fast model (<a href="https://www.cooksondoor.com/product/products/high-performance-doors" target="_blank" rel="noopener">Cookson high-performance doors</a>)</td><td data-t="Sectional">Most garage door springs are designed for 10,000 (<a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>)</td></tr>
+<tr><td>Fire rating</td><td data-t="Rolling steel">Available with ratings up to 4 hours (<a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>)</td><td data-t="Sectional">Not a fire door unless it carries a fire door label</td></tr>
+<tr><td>Wind</td><td data-t="Rolling steel">Any size can be designed for building code wind loads (<a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>)</td><td data-t="Sectional">Reinforced models are sold for high-wind areas (<a href="https://www.clopaydoor.com/common/garage-door-faq" target="_blank" rel="noopener">Clopay's garage door FAQ</a>)</td></tr>
+<tr><td>Repair</td><td data-t="Rolling steel">Slats hook together without fasteners (<a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>)</td><td data-t="Sectional">Clopay sells replacement sections while it still makes the model (<a href="https://www.clopaydoor.com/common/garage-door-faq" target="_blank" rel="noopener">Clopay's garage door FAQ</a>)</td></tr>
+<tr><td>Where you see it</td><td data-t="Rolling steel">Mostly shops, warehouses and other commercial buildings</td><td data-t="Sectional">Most home garages, and many businesses</td></tr>
 </tbody>
 </table>
 
 <div class="callout">
-<h4>🏗️ When to Specify Rolling Steel</h4>
-<p>Choose rolling steel when: the opening exceeds 24' wide, ceiling/backroom space is limited, fire rating is required, security is paramount, high-cycle operation is expected (100+ cycles/day), or when individual slat replacement is important for maintenance. Choose sectional when: residential aesthetics matter, maximum insulation is needed, quiet operation is required, or budget is constrained.</p>
+<h4>🏗️ Which One Fits</h4>
+<p>Rolling steel is worth a look when the opening is very large, there's little room above it, the wall needs a fire-rated door, or the door runs all day. A sectional door is worth a look when you want a certain style for a home or thicker insulation. The price depends on the opening, so ask for a written price before any work begins.</p>
 </div>
 </div>
 <div class="divider"></div>
@@ -221,7 +228,7 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 <div class="section" id="applications">
 <div class="section-tag">05 / Use Cases</div>
 <div class="section-title">Applications & Configurations</div>
-<div class="section-desc">Rolling steel doors serve vastly different purposes depending on configuration. From fire containment to storefront security to self-storage — each application demands specific features.</div>
+<div class="section-desc">The same basic door does very different jobs. Pick one to see it.</div>
 
 <div class="canvas-wrap" style="height:440px">
 <canvas id="appCanvas"></canvas>
@@ -236,22 +243,22 @@ body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-s
 
 <div class="readout">
 <div class="readout-item"><div class="readout-label">Application</div><div class="readout-value" id="appName">Warehouse Service Door</div></div>
-<div class="readout-item"><div class="readout-label">Typical Size</div><div class="readout-value" id="appSize">12'×12'</div></div>
-<div class="readout-item"><div class="readout-label">Key Feature</div><div class="readout-value" id="appFeature" style="color:var(--accent)">Durability</div></div>
+<div class="readout-item"><div class="readout-label">Where You See It</div><div class="readout-value" id="appPlace">Loading docks</div></div>
+<div class="readout-item"><div class="readout-label">Key Feature</div><div class="readout-value" id="appFeature" style="color:var(--accent)">Built for steady traffic</div></div>
 </div>
 
 <div class="info-grid">
-<div class="info-card"><h3>Warehouse / Loading Dock</h3><p>The most common application. Service doors at loading docks handle constant traffic from forklifts, trucks, and personnel. High-cycle springs and heavy-gauge slats (18-20ga) are standard. Motor operators with chain hoist backup for power failures. Dock seals around the perimeter for climate control. Sizes range from 8'×8' to 30'×30'+.</p></div>
-<div class="info-card"><h3>Fire-Rated Doors</h3><p>Required by building codes at openings in fire walls, fire barriers, and between building sections. Rated from 45 minutes to 4 hours. Feature fusible links that melt at ~165°F, releasing the door to close by gravity (no motor needed for fire closing). Include a governor to control descent speed. Annual drop testing required per NFPA 80.</p></div>
-<div class="info-card"><h3>Security Grilles</h3><p>Open-pattern curtains made from steel rods connected by links in straight or brick patterns. Provide security while maintaining visibility and airflow. Used in malls, pharmacies, banks, and storefronts. Available in aluminum for lighter-weight applications. Can be custom-etched with logos or decorative patterns.</p></div>
-<div class="info-card"><h3>Counter Shutters</h3><p>Small-scale rolling doors for service windows and counters. Used in concession stands, pharmacies, ticket booths, and pass-through openings. Typically operated by push-up, hand crank, or small motor. Available in steel or aluminum with optional locking bottom bar. Maximum sizes typically around 16'W × 8'H.</p></div>
-<div class="info-card"><h3>Self-Storage Units</h3><p>One of the highest-volume rolling door applications. Each unit gets a dedicated roll-up door — a single facility may have 500+ doors. Sheet doors (corrugated steel) dominate this market due to lower cost. Light-duty springs rated for lower cycles (the door opens maybe once a month). Standard sizes: 5'×5' to 12'×12'. Padlock-compatible latches are essential.</p></div>
-<div class="info-card"><h3>High-Performance / High-Speed</h3><p>Engineered for maximum cycle life (500K+ cycles) and fast operation (3× standard speed). Used in parking garages, distribution centers, and clean rooms. Feature advanced counterbalance systems, vibration isolators, and heavy-duty operators. Some models exceed 1 million cycles with proper maintenance. Opening speeds up to 24"/second vs standard 6-8"/sec.</p></div>
+<div class="info-card"><h3>Warehouse / Loading Dock</h3><p>Service doors here open and close for trucks, forklifts and people all day. They can be lifted by hand, by chain hoist, by crank or by an electric motor.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS2501.pdf" target="_blank" rel="noopener">DASMA data sheet 2501</a>.</span></p></div>
+<div class="info-card"><h3>Fire-Rated Doors</h3><p>These close off an opening in a fire-rated wall to slow the spread of fire and smoke. Cookson sells them rated for 45 minutes, 90 minutes, three hours or four hours. A fusible link (two pieces of metal held by solder that melts at a low temperature) or a detector sets the door off. On many models it then closes by gravity, and a governor controls the speed.<span class="src">Source: <a href="https://www.cooksondoor.com/product/products/fire-products" target="_blank" rel="noopener">Cookson fire doors</a>, <a href="https://www.dasma.com/wp-content/uploads/2021/02/TDS258.pdf" target="_blank" rel="noopener">DASMA data sheet 258</a>, <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Security Grilles</h3><p>An open curtain of linked rods and tubes, in a straight or brick pattern. It secures the opening while light, air and a view of the shop still come through. You see them on storefronts, in malls and in parking garages.<span class="src">Source: <a href="https://www.clopaydoor.com/commercial-door-products/commercial-grilles" target="_blank" rel="noopener">Clopay rolling grilles</a>, <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Counter Shutters</h3><p>Small rolling doors that close on a counter, such as a pharmacy window, a ticket booth or a cafeteria line. They work by push-up, hand crank or motor.<span class="src">Source: <a href="https://www.clopaydoor.com/commercial-door-products/counter-doors" target="_blank" rel="noopener">Clopay counter doors</a>, <a href="https://www.dasma.com/wp-content/uploads/pubs/TechDataSheets/RollingDoor/TDS277.pdf" target="_blank" rel="noopener">DASMA data sheet 277</a>.</span></p></div>
+<div class="info-card"><h3>Self-Storage Units</h3><p>Many of these are sheet doors: a curtain made of corrugated metal panels instead of separate slats. The latch slides into the guide and takes a padlock.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2024/03/TDS283.pdf" target="_blank" rel="noopener">DASMA data sheet 283</a>.</span></p></div>
+<div class="info-card"><h3>High-Speed Doors</h3><p>Made for openings that rarely stop moving. Cookson's Extreme 300 opens at up to 24 inches per second and is built for 300,000 cycles. Cookson puts a standard coiling door at 8 inches per second.<span class="src">Source: <a href="https://www.cooksondoor.com/product/products/high-performance-doors" target="_blank" rel="noopener">Cookson high-performance doors</a>, <a href="https://www.cooksondoor.com/product/products/insulated-doors" target="_blank" rel="noopener">Cookson insulated doors</a>.</span></p></div>
 </div>
 
 <div class="warning-box">
-<h4>⚠ Fire Door Testing Requirement</h4>
-<p>NFPA 80 requires annual drop testing of all fire-rated rolling doors. This means disconnecting the motor, activating the fusible link or release mechanism, and verifying the door closes fully by gravity at a controlled speed. Failure to test annually can void insurance coverage and violate fire code. Many building owners don't know this requirement exists until an inspection or — worse — an actual fire where the door fails to close.</p>
+<h4>⚠ Fire Doors Need a Test Every Year</h4>
+<p>NFPA 80, the national standard for fire doors, calls for an inspection and a drop test at least once a year, done by a trained rolling steel fire door technician. The door has to close all the way and rest on the floor, at an average of 6 to 24 inches per second. The technician then resets it and tests it again. This covers every fire door, even one that stays closed. If you own the building, ask to see the last test record.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2026/01/TDS271.pdf" target="_blank" rel="noopener">DASMA data sheet 271</a>.</span></p>
 </div>
 </div>
 
@@ -276,404 +283,377 @@ const slats=[];for(let i=0;i<15;i++)slats.push({y:Math.random(),x:0.1+Math.rando
 slats.forEach(s=>{s.y-=s.speed;if(s.y<-0.05){s.y=1.05;s.x=0.1+Math.random()*0.8;s.w=0.3+Math.random()*0.4}
 ctx.fillStyle=`rgba(148,163,184,${s.alpha})`;ctx.fillRect(s.x*w,s.y*h,s.w*w,3)})})()})();
 
-// ═══ SHARED THREE.JS SETUP ═══
-const M3={
-  steel:new THREE.MeshStandardMaterial({color:0x8a8f9a,metalness:0.6,roughness:0.35}),
-  steelAlt:new THREE.MeshStandardMaterial({color:0x7a7f8a,metalness:0.6,roughness:0.35}),
-  steelDark:new THREE.MeshStandardMaterial({color:0x4a4f5a,metalness:0.5,roughness:0.5}),
-  orange:new THREE.MeshStandardMaterial({color:0xf97316,metalness:0.3,roughness:0.4,emissive:0xf97316,emissiveIntensity:0.15}),
-  foam:new THREE.MeshStandardMaterial({color:0xe8d8a0,roughness:0.9}),
-  rubber:new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:0.9}),
-  hood:new THREE.MeshStandardMaterial({color:0x555560,metalness:0.4,roughness:0.5}),
-  wall:new THREE.MeshStandardMaterial({color:0x3a3530,roughness:0.9}),
-  hoodTrans:new THREE.MeshStandardMaterial({color:0x555560,metalness:0.4,roughness:0.5,transparent:true,opacity:0.6}),
-  spring:new THREE.MeshStandardMaterial({color:0xf97316,metalness:0.4,roughness:0.3,emissive:0xf97316,emissiveIntensity:0.1}),
-  guide:new THREE.MeshStandardMaterial({color:0x6a6a75,metalness:0.5,roughness:0.4}),
-};
-function mk3d(id,camPos,lookAt){
-  const el=document.getElementById(id);if(!el)return null;
-  const scene=new THREE.Scene();
-  const cam=new THREE.PerspectiveCamera(40,el.clientWidth/el.clientHeight,0.1,200);
-  cam.position.set(camPos[0],camPos[1],camPos[2]);
-  cam.lookAt(new THREE.Vector3(lookAt[0],lookAt[1],lookAt[2]));
-  const rnd=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  rnd.setSize(el.clientWidth,el.clientHeight);rnd.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  rnd.toneMapping=THREE.ACESFilmicToneMapping;rnd.toneMappingExposure=1.1;
-  el.appendChild(rnd.domElement);rnd.domElement.style.cursor='grab';
-  const dl=new THREE.DirectionalLight(0xffffff,0.85);dl.position.set(4,6,5);scene.add(dl);
-  scene.add(new THREE.AmbientLight(0x404060,0.5));
-  scene.add(new THREE.HemisphereLight(0x8888aa,0x333344,0.25));
-  const grp=new THREE.Group();scene.add(grp);
-  let drag=false,px=0,py=0;
-  rnd.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;rnd.domElement.style.cursor='grabbing'});
-  const onMove=e=>{if(!drag)return;grp.rotation.y+=(e.clientX-px)*0.007;grp.rotation.x=Math.max(-0.7,Math.min(0.7,grp.rotation.x+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY};
-  const onUp=()=>{drag=false;if(rnd.domElement)rnd.domElement.style.cursor='grab'};
-  window.addEventListener('pointermove',onMove);window.addEventListener('pointerup',onUp);
-  let vis=false;const io=new IntersectionObserver(e=>{vis=e[0].isIntersecting},{threshold:0.02});io.observe(el);
-  const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(w&&h){cam.aspect=w/h;cam.updateProjectionMatrix();rnd.setSize(w,h)}});ro.observe(el);
-  return{scene,cam,rnd,grp,el,isVis:()=>vis};
-}
+// ═══ SECTION 1: ANATOMY ═══
+let anatomyView=0;
+const anaC=document.getElementById('anatomyCanvas');const anaCtx=anaC.getContext('2d');
 
-// ═══ SECTION 1: ANATOMY (Three.js Exploded View) ═══
-let anatomyView=0, anaExplode=0, anaTargetExplode=0;
-(function(){
-  const S=mk3d('anatomy3d',[0,2,9],[0,2,0]);if(!S)return;
-  const{grp,rnd,cam,scene}=S;
-  const baseCamZ=9, explodeCamZ=13; // camera pulls back slightly when exploding
-  const baseLookY=2, explodeLookY=2.5;
-  const parts=[];
-  function mkBox(w,h,d,mat,pos,name,explodeOffset){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-    m.position.set(pos[0],pos[1],pos[2]);
-    m.userData={base:pos.slice(),offset:explodeOffset,name};
-    grp.add(m);parts.push(m);return m;
-  }
-  // Hood (top shell) - smaller offset so it stays in frame
-  mkBox(5.5,0.8,1.2,M3.hoodTrans,[0,4.2,0],'HOOD',[0,1.0,0]);
-  // Barrel (cylinder)
-  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,4.8,24),M3.steelDark);
-  barrel.rotation.z=Math.PI/2;barrel.position.set(0,4.0,0);
-  barrel.userData={base:[0,4,0],offset:[0,0.6,1.5],name:'BARREL'};
-  grp.add(barrel);parts.push(barrel);
-  // Spring helix inside barrel
-  const springPts=[];
-  for(let a=0;a<Math.PI*10;a+=0.15){const r=0.22;springPts.push(new THREE.Vector3(Math.cos(a)*r,-2.2+a*0.14,Math.sin(a)*r))}
-  const springCurve=new THREE.CatmullRomCurve3(springPts);
-  const springGeo=new THREE.TubeGeometry(springCurve,80,0.04,8,false);
-  const springMesh=new THREE.Mesh(springGeo,M3.spring);
-  springMesh.position.copy(barrel.position);springMesh.rotation.z=Math.PI/2;
-  springMesh.userData={base:[0,4,0],offset:[0,0.6,3],name:'TORSION SPRING'};
-  grp.add(springMesh);parts.push(springMesh);
-  // Curtain slats
-  const slatCount=22, slatH=0.12, slatGap=0.015;
-  for(let i=0;i<slatCount;i++){
-    const y=3.5-i*(slatH+slatGap);
-    const mat=i%2===0?M3.steel:M3.steelAlt;
-    mkBox(4.6,slatH,0.6,mat,[0,y,0],'CURTAIN',[0,0,1.2]);
-  }
-  // Left guide
-  mkBox(0.15,4.5,0.6,M3.guide,[-2.5,1.8,0],'LEFT GUIDE',[-1.8,0,0]);
-  // Right guide
-  mkBox(0.15,4.5,0.6,M3.guide,[2.5,1.8,0],'RIGHT GUIDE',[1.8,0,0]);
-  // Bottom bar
-  mkBox(4.8,0.2,0.7,M3.steelDark,[0,0.55,0],'BOTTOM BAR',[0,-1.2,0]);
-  // Astragal
-  mkBox(4.6,0.08,0.75,M3.rubber,[0,0.4,0],'ASTRAGAL',[0,-1.8,0]);
+function drawAnatomy(){
+  requestAnimationFrame(drawAnatomy);
+  const{w,h}=fitCanvas(anaC);const ctx=anaCtx;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#0e1118';ctx.fillRect(0,0,w,h);
 
-  // Label sprites
-  const labelMap=new Map();
-  function makeLabel(text){
-    const c=document.createElement('canvas');c.width=320;c.height=48;
-    const ctx=c.getContext('2d');ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,320,48);
-    ctx.strokeStyle='#f97316';ctx.lineWidth=2;ctx.strokeRect(1,1,318,46);
-    ctx.fillStyle='#f97316';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText(text,160,33);
-    const tex=new THREE.CanvasTexture(c);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));
-    sp.scale.set(2.5,0.4,1);return sp;
-  }
-  const uniqueNames=['HOOD','BARREL','TORSION SPRING','CURTAIN','LEFT GUIDE','RIGHT GUIDE','BOTTOM BAR','ASTRAGAL'];
-  uniqueNames.forEach(n=>{
-    const sp=makeLabel(n);sp.visible=false;grp.add(sp);labelMap.set(n,sp);
-  });
+  if(anatomyView===0){
+    // Full side-view cross-section
+    const narrow=w<600; // on a phone the door moves left so its labels fit beside it
+    const wallL=narrow?34:w*0.15,wallR=narrow?w*0.5:w*0.85,wallTop=h*0.12,floorY=h*0.88;
+    const guideW=12;
+    const openW=wallR-wallL;
 
-  function animate(){
-    requestAnimationFrame(animate);
-    if(!S.isVis())return;
-    // Smooth lerp explode
-    anaExplode+=(anaTargetExplode-anaExplode)*0.06;
-    // Camera zooms out to keep everything in frame
-    cam.position.z+=(baseCamZ+(explodeCamZ-baseCamZ)*anaExplode-cam.position.z)*0.06;
-    const lookY=baseLookY+(explodeLookY-baseLookY)*anaExplode;
-    cam.lookAt(new THREE.Vector3(0,lookY,0));
-    // Lerp parts
-    parts.forEach(p=>{
-      const b=p.userData.base,o=p.userData.offset;if(!b||!o)return;
-      p.position.x+=(b[0]+o[0]*anaExplode-p.position.x)*0.08;
-      p.position.y+=(b[1]+o[1]*anaExplode-p.position.y)*0.08;
-      p.position.z+=(b[2]+o[2]*anaExplode-p.position.z)*0.08;
+    // Wall
+    ctx.fillStyle='#3a3530';
+    ctx.fillRect(wallL-40,wallTop,42,floorY-wallTop);
+    ctx.fillRect(wallR-2,wallTop,42,floorY-wallTop);
+    // Floor
+    ctx.fillStyle='#2a2a30';ctx.fillRect(wallL-40,floorY,openW+80,h-floorY);
+
+    // Guides (vertical channels)
+    ctx.fillStyle='#6a6a75';
+    ctx.fillRect(wallL-2,wallTop+40,guideW,floorY-wallTop-40);
+    ctx.fillRect(wallR-guideW+2,wallTop+40,guideW,floorY-wallTop-40);
+
+    // Hood above opening
+    const hoodY=wallTop+10,hoodH=55;
+    ctx.fillStyle='#555560';
+    ctx.beginPath();ctx.moveTo(wallL-10,hoodY+hoodH);ctx.lineTo(wallL-10,hoodY+5);
+    ctx.quadraticCurveTo(wallL-10,hoodY-5,wallL+20,hoodY-5);
+    ctx.lineTo(wallR-20,hoodY-5);ctx.quadraticCurveTo(wallR+10,hoodY-5,wallR+10,hoodY+5);
+    ctx.lineTo(wallR+10,hoodY+hoodH);ctx.fill();
+    ctx.strokeStyle='#6a6a75';ctx.lineWidth=1;ctx.stroke();
+
+    // Barrel (inside hood)
+    const barrelCX=(wallL+wallR)/2,barrelCY=hoodY+hoodH/2+5,barrelR=18;
+    ctx.fillStyle='#7a7a85';ctx.beginPath();ctx.arc(barrelCX,barrelCY,barrelR,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#555';ctx.beginPath();ctx.arc(barrelCX,barrelCY,6,0,Math.PI*2);ctx.fill();
+
+    // Coiled curtain around barrel
+    for(let i=0;i<4;i++){
+      const r=barrelR+3+i*4;
+      ctx.strokeStyle=`rgba(148,163,184,${0.4-i*0.08})`;ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(barrelCX,barrelCY,r,0,Math.PI*2);ctx.stroke();
+    }
+
+    // Curtain (partially down)
+    const curtainTop=hoodY+hoodH;
+    const slatH=8,gap=1;
+    const numSlats=Math.floor((floorY-curtainTop)/(slatH+gap));
+    for(let i=0;i<numSlats;i++){
+      const sy=curtainTop+i*(slatH+gap);
+      ctx.fillStyle=i%2===0?'#8a8f9a':'#7d828c';
+      ctx.fillRect(wallL+guideW-2,sy,openW-guideW*2+4,slatH);
+    }
+
+    // Bottom bar
+    const bbY=curtainTop+numSlats*(slatH+gap);
+    ctx.fillStyle='#6a6a70';ctx.fillRect(wallL+5,bbY,openW-10,12);
+    // Astragal
+    ctx.fillStyle='#333';ctx.fillRect(wallL+8,bbY+12,openW-16,5);
+
+    // Labels
+    ctx.fillStyle='#ccc';ctx.font='bold 13px "JetBrains Mono"';ctx.textAlign='left';
+    const labels=[
+      {x:wallR+18,y:hoodY+15,text:'HOOD',line:[wallR+10,hoodY+15]},
+      {x:wallR+18,y:barrelCY,text:'BARREL + SPRING',line:[wallR+10,barrelCY]},
+      {x:wallR+18,y:curtainTop+40,text:'CURTAIN',line:[wallR-guideW+4,curtainTop+40]},
+      {x:wallR+18,y:(curtainTop+floorY)/2,text:'GUIDES',line:[wallR-2,floorY/2+curtainTop/2]},
+      {x:wallR+18,y:bbY+5,text:'BOTTOM BAR',line:[wallR-guideW+4,bbY+5]},
+      {x:wallR+18,y:bbY+24,text:'FLOOR SEAL',line:[wallR-guideW+4,bbY+18]},
+    ];
+    labels.forEach(l=>{
+      ctx.fillStyle='#bbb';ctx.fillText(l.text,l.x,l.y+4);
+      ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(l.line[0],l.line[1]);ctx.lineTo(l.x-4,l.y);ctx.stroke();
+      ctx.fillStyle='#f97316';ctx.beginPath();ctx.arc(l.line[0],l.line[1],3,0,Math.PI*2);ctx.fill();
     });
-    // Labels - position based on component type
-    labelMap.forEach((sp,name)=>{
-      const part=parts.find(p=>p.userData.name===name);
-      if(part&&anaExplode>0.15){
-        sp.visible=true;
-        sp.position.copy(part.position);
-        if(name==='LEFT GUIDE'){sp.position.x-=1.2;sp.position.y=part.position.y}
-        else if(name==='RIGHT GUIDE'){sp.position.x+=1.2;sp.position.y=part.position.y}
-        else{sp.position.y+=0.4;sp.position.z+=0.2}
-      }
-      else sp.visible=false;
-    });
-    rnd.render(scene,cam);
+
+    // Title
+    ctx.fillStyle='#aaa';ctx.font='13px "JetBrains Mono"';ctx.textAlign='center';
+    ctx.fillText('ROLLING STEEL DOOR, FRONT VIEW',w/2,h-14);
+
+  } else if(anatomyView===1){
+    // Curtain detail - zoomed slat interlocking
+    ctx.fillStyle='#aaa';ctx.font='bold 14px "Oswald"';ctx.textAlign='center';
+    ctx.fillText('SLAT INTERLOCK DETAIL',w/2,30);
+
+    const cx=w*0.4,startY=h*0.1;
+    for(let i=0;i<6;i++){
+      const sy=startY+i*55;
+      const slatW=w*0.5;
+      // Slat body
+      ctx.fillStyle=i%2===0?'#8a8f9a':'#7d828c';
+      ctx.fillRect(cx-slatW/2,sy,slatW,30);
+      // Curved interlock at bottom
+      ctx.fillStyle='#6a6f7a';
+      ctx.beginPath();
+      ctx.moveTo(cx-slatW/2,sy+30);ctx.lineTo(cx+slatW/2,sy+30);
+      ctx.lineTo(cx+slatW/2,sy+38);ctx.quadraticCurveTo(cx+slatW/2-5,sy+42,cx+slatW/2-20,sy+40);
+      ctx.lineTo(cx-slatW/2+20,sy+40);ctx.quadraticCurveTo(cx-slatW/2+5,sy+42,cx-slatW/2,sy+38);
+      ctx.fill();
+      // Top hook
+      ctx.fillStyle='#6a6f7a';
+      ctx.beginPath();
+      ctx.moveTo(cx-slatW/2,sy);ctx.lineTo(cx+slatW/2,sy);
+      ctx.lineTo(cx+slatW/2,sy-6);ctx.quadraticCurveTo(cx+slatW/2-5,sy-9,cx+slatW/2-15,sy-8);
+      ctx.lineTo(cx-slatW/2+15,sy-8);ctx.quadraticCurveTo(cx-slatW/2+5,sy-9,cx-slatW/2,sy-6);
+      ctx.fill();
+      // End lock indicators
+      ctx.fillStyle='#f97316';ctx.fillRect(cx-slatW/2-2,sy+5,4,20);
+      ctx.fillRect(cx+slatW/2-2,sy+5,4,20);
+    }
+    // Labels
+    ctx.fillStyle='#ccc';ctx.font='13px "JetBrains Mono"';ctx.textAlign='left';
+    ctx.fillText('INTERLOCK',cx+w*0.28,startY+60);
+    ctx.fillText('END LOCKS',cx+w*0.28,startY+120);
+    ctx.fillStyle='#aaa';ctx.fillText('(stop slats',cx+w*0.28,startY+138);
+    ctx.fillText('sliding',cx+w*0.28,startY+156);
+    ctx.fillText('sideways)',cx+w*0.28,startY+174);
+
+  } else {
+    // Barrel detail
+    ctx.fillStyle='#aaa';ctx.font='bold 14px "Oswald"';ctx.textAlign='center';
+    ctx.fillText('BARREL & COUNTERBALANCE DETAIL',w/2,30);
+
+    const cx=w/2,cy=h*0.45,br=60;
+    // Barrel pipe
+    ctx.fillStyle='#7a7a85';ctx.strokeStyle='#999';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(cx,cy,br,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // Spring inside (coiled representation)
+    ctx.strokeStyle='#f97316';ctx.lineWidth=3;
+    for(let a=0;a<Math.PI*6;a+=0.08){
+      const r=15+a*3;
+      if(r>br-5)break;
+      const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+      if(a===0)ctx.beginPath();
+      a<0.08?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    // Center shaft
+    ctx.fillStyle='#555';ctx.beginPath();ctx.arc(cx,cy,10,0,Math.PI*2);ctx.fill();
+
+    // Curtain wraps around barrel
+    for(let i=0;i<5;i++){
+      const r=br+4+i*5;
+      ctx.strokeStyle=`rgba(148,163,184,${0.5-i*0.08})`;ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+    }
+
+    // Bracket plates
+    ctx.fillStyle='#555';
+    ctx.fillRect(cx-br-30,cy-8,25,16);
+    ctx.fillRect(cx+br+5,cy-8,25,16);
+
+    // Labels
+    ctx.fillStyle='#ccc';ctx.font='13px "JetBrains Mono"';ctx.textAlign='center';
+    ctx.fillText('TORSION SPRING',cx,cy+br+48);
+    ctx.fillText('(inside barrel)',cx,cy+br+66);
+    ctx.fillText('COILED CURTAIN',cx,cy-br-36);
+    ctx.fillText('BRACKET',cx-br-58,cy+30);
+    ctx.fillText('BRACKET',cx+br+58,cy+30);
   }
-  animate();
-})();
-function setAnatomyView(v){
-  anatomyView=v;
-  anaTargetExplode=v===0?0:1.0;
-  document.querySelectorAll('#anatomy .ctrl-btn').forEach((b,i)=>b.classList.toggle('active',i===v));
 }
+drawAnatomy();
+function setAnatomyView(v){anatomyView=v;document.querySelectorAll('#anatomy .ctrl-btn').forEach((b,i)=>b.classList.toggle('active',i===v))}
 
-// ═══ SECTION 2: COILING MECHANISM (Three.js) ═══
-let coilPos=1,coilDir=0; // 1=closed, 0=open
-(function(){
-  const S=mk3d('coiling3d',[4,2,9],[0,1.8,0]);if(!S)return;
-  const{grp,rnd,cam,scene}=S;
+// ═══ SECTION 2: COILING ANIMATION ═══
+let coilPos=1,coilDir=0; // 0=closed, 1=open, pos 0-1 (0=open,1=closed)
+const coilC=document.getElementById('coilingCanvas');const coilCtx=coilC.getContext('2d');
 
-  const SLAT_COUNT=36,SLAT_W=4.0,SLAT_H=0.1,SLAT_D=0.45,SLAT_GAP=0.008;
-  const BARREL_R=0.35,BARREL_Y=3.8;
-  const CURTAIN_TOP=BARREL_Y-0.45;
-  const FLOOR_Y=-0.5;
+function drawCoiling(){
+  requestAnimationFrame(drawCoiling);
+  const{w,h}=fitCanvas(coilC);const ctx=coilCtx;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#0e1118';ctx.fillRect(0,0,w,h);
 
-  // Walls - shorter, positioned so floor is at bottom
-  const wallL=new THREE.Mesh(new THREE.BoxGeometry(0.4,4.8,1),M3.wall);wallL.position.set(-2.4,1.6,0);grp.add(wallL);
-  const wallR=new THREE.Mesh(new THREE.BoxGeometry(0.4,4.8,1),M3.wall);wallR.position.set(2.4,1.6,0);grp.add(wallR);
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(6,0.15,2),new THREE.MeshStandardMaterial({color:0x2a2a30,roughness:0.9}));
-  floor.position.set(0,FLOOR_Y,0);grp.add(floor);
+  // Animate
+  if(coilDir!==0){
+    coilPos+=coilDir*0.008;
+    if(coilPos<=0){coilPos=0;coilDir=0}
+    if(coilPos>=1){coilPos=1;coilDir=0}
+  }
+
+  const wallL=w*0.2,wallR=w*0.8,wallTop=h*0.08,floorY=h*0.9;
+  const openH=floorY-wallTop-60;
+  const guideW=10;
+
+  // Walls
+  ctx.fillStyle='#3a3530';
+  ctx.fillRect(wallL-35,wallTop,37,floorY-wallTop);
+  ctx.fillRect(wallR-2,wallTop,37,floorY-wallTop);
+  ctx.fillStyle='#2a2a30';ctx.fillRect(wallL-35,floorY,wallR-wallL+70,h-floorY);
 
   // Guides
-  const gL=new THREE.Mesh(new THREE.BoxGeometry(0.1,4.2,0.5),M3.guide);gL.position.set(-2.15,1.9,0);grp.add(gL);
-  const gR=new THREE.Mesh(new THREE.BoxGeometry(0.1,4.2,0.5),M3.guide);gR.position.set(2.15,1.9,0);grp.add(gR);
+  ctx.fillStyle='#6a6a75';
+  ctx.fillRect(wallL-2,wallTop+55,guideW,floorY-wallTop-55);
+  ctx.fillRect(wallR-guideW+2,wallTop+55,guideW,floorY-wallTop-55);
 
   // Hood
-  const hood=new THREE.Mesh(new THREE.BoxGeometry(5.0,0.6,1.0),M3.hoodTrans);hood.position.set(0,BARREL_Y+0.1,0);grp.add(hood);
+  const hoodY=wallTop+5,hoodH=50;
+  ctx.fillStyle='#555560';
+  ctx.beginPath();ctx.moveTo(wallL-8,hoodY+hoodH);
+  ctx.lineTo(wallL-8,hoodY+5);ctx.quadraticCurveTo(wallL-8,hoodY-3,wallL+15,hoodY-3);
+  ctx.lineTo(wallR-15,hoodY-3);ctx.quadraticCurveTo(wallR+8,hoodY-3,wallR+8,hoodY+5);
+  ctx.lineTo(wallR+8,hoodY+hoodH);ctx.fill();
 
-  // Barrel
-  const barrelMesh=new THREE.Mesh(new THREE.CylinderGeometry(BARREL_R,BARREL_R,SLAT_W+0.4,24),M3.steelDark);
-  barrelMesh.rotation.z=Math.PI/2;barrelMesh.position.set(0,BARREL_Y,0);grp.add(barrelMesh);
+  // Barrel + coil
+  const bCX=(wallL+wallR)/2,bCY=hoodY+hoodH/2+5,bR=14;
+  ctx.fillStyle='#7a7a85';ctx.beginPath();ctx.arc(bCX,bCY,bR,0,Math.PI*2);ctx.fill();
+  // Coiled curtain wraps (more wraps when more open)
+  const wraps=Math.floor((1-coilPos)*8);
+  for(let i=0;i<wraps;i++){
+    const r=bR+3+i*3.5;
+    ctx.strokeStyle=`rgba(148,163,184,${0.45-i*0.04})`;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(bCX,bCY,r,0,Math.PI*2);ctx.stroke();
+  }
 
-  // Spring (visible helix)
-  const sPts=[];for(let a=0;a<Math.PI*8;a+=0.2){sPts.push(new THREE.Vector3(Math.cos(a)*0.2,-1.6+a*0.1,Math.sin(a)*0.2))}
-  const sCurve=new THREE.CatmullRomCurve3(sPts);
-  const sMesh=new THREE.Mesh(new THREE.TubeGeometry(sCurve,60,0.03,8,false),M3.spring);
-  sMesh.position.set(0,BARREL_Y,0);sMesh.rotation.z=Math.PI/2;grp.add(sMesh);
+  // Spring tension indicator
+  const springTension=coilPos; // max when closed
+  ctx.strokeStyle=`hsl(${30-springTension*30},80%,${45+springTension*10}%)`;ctx.lineWidth=2;
+  for(let a=0;a<Math.PI*4;a+=0.1){
+    const r=5+a*2;if(r>bR-3)break;
+    const x=bCX+Math.cos(a)*r,y=bCY+Math.sin(a)*r;
+    a<0.1?ctx.beginPath()&&ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }ctx.stroke();
 
-  // Individual slats
-  const slats=[];
-  for(let i=0;i<SLAT_COUNT;i++){
-    const mat=(i%2===0?M3.steel:M3.steelAlt).clone();
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W,SLAT_H,SLAT_D),mat);
-    grp.add(mesh);slats.push(mesh);
+  // Curtain
+  const curtainTop=hoodY+hoodH;
+  const curtainH=openH*coilPos;
+  const slatH=7,gap=1;
+  const numSlats=Math.floor(curtainH/(slatH+gap));
+  for(let i=0;i<numSlats;i++){
+    const sy=curtainTop+i*(slatH+gap);
+    ctx.fillStyle=i%2===0?'#8a8f9a':'#7d828c';
+    ctx.fillRect(wallL+guideW-2,sy,wallR-wallL-guideW*2+4,slatH);
   }
 
   // Bottom bar
-  const bbar=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W+0.15,0.12,SLAT_D+0.08),M3.steelDark);
-  grp.add(bbar);
-  const astragal=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W+0.08,0.05,SLAT_D+0.1),M3.rubber);
-  grp.add(astragal);
-
-  function updateSlats(){
-    const hangCount=Math.round(SLAT_COUNT*coilPos);
-    const coiledCount=SLAT_COUNT-hangCount;
-
-    // Tight Archimedean spiral: radius increases by one slat thickness per full revolution
-    // Each slat subtends an angle based on its arc length at current radius
-    const slatThickness=SLAT_H+0.005; // thickness of each layer
-    const startR=BARREL_R+slatThickness; // first layer right on barrel
-
-    // Pre-calculate coil positions (from last coiled slat inward)
-    const coilAngles=[];
-    let angle=0; // start angle (bottom of barrel, right side)
-    for(let c=0;c<coiledCount;c++){
-      // Current radius: increases smoothly with angle (Archimedean spiral)
-      const r=startR+(angle/(Math.PI*2))*slatThickness;
-      // Arc length this slat occupies at this radius
-      const arcAngle=SLAT_D/r;
-      coilAngles.push({angle,r});
-      angle+=arcAngle+0.02; // small gap between slats in the coil
-    }
-
-    for(let i=0;i<SLAT_COUNT;i++){
-      const mesh=slats[i];
-      if(i<hangCount){
-        // Hanging flat in the opening
-        mesh.position.set(0,CURTAIN_TOP-i*(SLAT_H+SLAT_GAP),0);
-        mesh.rotation.set(0,0,0);
-        mesh.visible=true;
-      } else {
-        // Coiled around barrel — tight spiral, no fins sticking out
-        const ci=i-hangCount;
-        if(ci<coilAngles.length){
-          const ca=coilAngles[ci];
-          // Position on spiral: angle measured from bottom (6 o'clock), going counter-clockwise
-          const a=-Math.PI/2+ca.angle;
-          mesh.position.set(0,BARREL_Y+Math.sin(a)*ca.r,Math.cos(a)*ca.r);
-          // Slat rotation follows the spiral tangent — lay flat against the coil
-          mesh.rotation.set(-a+Math.PI/2,0,0);
-          mesh.visible=true;
-        } else {
-          mesh.visible=false;
-        }
-      }
-    }
-    // Bottom bar follows lowest hanging slat
-    if(hangCount>0){
-      const bbY=CURTAIN_TOP-hangCount*(SLAT_H+SLAT_GAP);
-      bbar.position.set(0,bbY-0.07,0);bbar.rotation.set(0,0,0);bbar.visible=true;
-      astragal.position.set(0,bbY-0.15,0);astragal.rotation.set(0,0,0);astragal.visible=true;
-    } else {
-      bbar.visible=false;astragal.visible=false;
-    }
+  if(numSlats>0){
+    const bbY=curtainTop+numSlats*(slatH+gap);
+    ctx.fillStyle='#5a5a60';ctx.fillRect(wallL+5,bbY,wallR-wallL-10,10);
+    ctx.fillStyle='#333';ctx.fillRect(wallL+8,bbY+10,wallR-wallL-16,4);
   }
-  updateSlats();
 
-  // Spring glow based on tension
-  const springLight=new THREE.PointLight(0xf97316,0,3);springLight.position.set(0,BARREL_Y,0);grp.add(springLight);
-
-  function animate(){
-    requestAnimationFrame(animate);
-    if(!S.isVis())return;
-    if(coilDir!==0){
-      coilPos+=coilDir*0.006;
-      if(coilPos<=0){coilPos=0;coilDir=0}
-      if(coilPos>=1){coilPos=1;coilDir=0}
-      updateSlats();
-    }
-    // Spring glow intensity based on tension (pos=1 means closed = max tension)
-    springLight.intensity=coilPos*1.5;
-    sMesh.material.emissiveIntensity=coilPos*0.3;
-
-    rnd.render(scene,cam);
-    // Update readouts
-    const pct=Math.round(coilPos*100);
-    const coiledCount=SLAT_COUNT-Math.round(SLAT_COUNT*coilPos);
-    const wraps=coiledCount>0?Math.ceil(coiledCount/8):0;
-    document.getElementById('coilPos').innerHTML=(pct===0?'Open':pct===100?'Closed':pct+'%')+'<span class="readout-unit"> ('+(100-pct)+'% open)</span>';
-    document.getElementById('coilSpring').textContent=pct>75?'High':pct>40?'Medium':'Low';
-    document.getElementById('coilSpring').style.color=pct>75?'var(--danger)':pct>40?'var(--warn)':'var(--success)';
-    document.getElementById('coilWraps').textContent=wraps;
-    document.getElementById('coilOp').textContent=coilDir<0?'OPENING ↑':coilDir>0?'CLOSING ↓':'IDLE';
-    document.getElementById('coilOp').style.color=coilDir!==0?'var(--accent)':'var(--text2)';
-  }
-  animate();
-})();
-function coilOpen(){coilDir=-0.8}
-function coilClose(){coilDir=0.8}
+  // Update readouts
+  const pct=Math.round(coilPos*100);
+  document.getElementById('coilPos').innerHTML=(pct===0?'Open':pct===100?'Closed':pct+'%')+'<span class="readout-unit"> ('+(100-pct)+'% open)</span>';
+  document.getElementById('coilSpring').textContent=pct>75?'High':pct>40?'Medium':'Lower';
+  document.getElementById('coilSpring').style.color=pct>75?'var(--danger)':pct>40?'var(--warn)':'var(--text)';
+  document.getElementById('coilOp').textContent=coilDir<0?'Opening ↑':coilDir>0?'Closing ↓':'Stopped';
+  document.getElementById('coilOp').style.color=coilDir!==0?'var(--accent)':'var(--text2)';
+}
+drawCoiling();
+function coilOpen(){coilDir=-1}
+function coilClose(){coilDir=1}
 function coilStop(){coilDir=0}
 
-// ═══ SECTION 3: SLAT PROFILES (Three.js) ═══
+// ═══ SECTION 3: SLAT TYPES ═══
 let slatType=0;
 const slatTypes=[
-  {name:'Flat Slat',r:'R-0',wind:'Standard',vis:'None'},
-  {name:'Curved Slat',r:'R-0',wind:'Enhanced',vis:'None'},
-  {name:'Insulated (Foam-Filled)',r:'R-7 to R-10',wind:'Standard',vis:'None'},
-  {name:'Perforated Slat',r:'R-0',wind:'Reduced',vis:'Partial (~20%)'},
-  {name:'Grille (Rods & Links)',r:'R-0',wind:'None',vis:'Full (~80%)'}
+  {name:'Flat Slat',ins:'None',air:'None',vis:'No',desc:'A solid slat with a flat face.'},
+  {name:'Curved Slat',ins:'None',air:'None',vis:'No',desc:'A solid slat with a curved face.'},
+  {name:'Insulated (Foam-Filled)',ins:'Foam core',air:'None',vis:'No',desc:'Two layers of metal with foam between them, to slow heat and sound.'},
+  {name:'Perforated Slat',ins:'None',air:'Some',vis:'Partly',desc:'Small holes let air through and let you see in, while the opening stays secured.'},
+  {name:'Grille (Rods & Links)',ins:'None',air:'Open',vis:'Yes',desc:'Linked rods instead of slats. Light and air pass through.'}
 ];
-(function(){
-  const S=mk3d('slat3d',[0,0,5],[0,0,0]);if(!S)return;
-  const{grp,rnd,cam,scene}=S;
+const slatC=document.getElementById('slatCanvas');const slatCtx=slatC.getContext('2d');
 
-  function buildSlats(type){
-    while(grp.children.length)grp.remove(grp.children[0]);
-    // Slat proportions: wide across door, visible face height, THIN depth (steel sheet)
-    const SLAT_W=3.5, SLAT_H=0.22, SLAT_DEPTH=0.08, GAP=0.015, COUNT=12;
-    const totalH=COUNT*(SLAT_H+GAP);
+function drawSlats(){
+  requestAnimationFrame(drawSlats);
+  const{w,h}=fitCanvas(slatC);const ctx=slatCtx;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#0e1118';ctx.fillRect(0,0,w,h);
+  const st=slatTypes[slatType];
 
-    for(let i=0;i<COUNT;i++){
-      const y=(totalH/2)-i*(SLAT_H+GAP);
-      const mat=i%2===0?M3.steel.clone():M3.steelAlt.clone();
+  const narrow=w<700; // on a phone the words go under the drawing instead of beside it
+  const cx=narrow?w*0.5:w*0.35,startY=h*0.08,slatW=narrow?w*0.86:w*0.45,slatH=38,gap=4;
 
-      if(type===0){
-        // Flat slat - thin steel strip
-        const m=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W,SLAT_H,SLAT_DEPTH),mat);
-        m.position.y=y;grp.add(m);
-        // End locks (small tabs on each end)
-        const el1=new THREE.Mesh(new THREE.BoxGeometry(0.04,SLAT_H*0.6,SLAT_DEPTH+0.02),M3.orange);
-        el1.position.set(-SLAT_W/2+0.02,y,0);grp.add(el1);
-        const el2=new THREE.Mesh(new THREE.BoxGeometry(0.04,SLAT_H*0.6,SLAT_DEPTH+0.02),M3.orange);
-        el2.position.set(SLAT_W/2-0.02,y,0);grp.add(el2);
-        // Interlock lip (curled edge at bottom of each slat)
-        const lip=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W,0.025,SLAT_DEPTH*0.6),M3.steelDark);
-        lip.position.set(0,y-SLAT_H/2-0.012,SLAT_DEPTH*0.2);grp.add(lip);
-      } else if(type===1){
-        // Curved slat - has a slight outward bow for strength
-        const shape=new THREE.Shape();
-        const hw=SLAT_W/2;
-        shape.moveTo(-hw,-SLAT_H/2);
-        shape.lineTo(hw,-SLAT_H/2);
-        shape.lineTo(hw,SLAT_H/2);
-        shape.lineTo(-hw,SLAT_H/2);
-        shape.lineTo(-hw,-SLAT_H/2);
-        const geo=new THREE.ExtrudeGeometry(shape,{depth:SLAT_DEPTH,bevelEnabled:false,bevelSize:0});
-        const m=new THREE.Mesh(geo,mat);
-        m.position.set(0,y,-SLAT_DEPTH/2);
-        // Slight rotation to simulate curve when viewed from side
-        grp.add(m);
-        // Curved ridge on front face
-        const ridge=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W-0.1,0.03,0.02),mat.clone());
-        ridge.material.color.setHex(0x9a9faa);
-        ridge.position.set(0,y,SLAT_DEPTH/2+0.01);grp.add(ridge);
-      } else if(type===2){
-        // Insulated - steel / foam / steel sandwich (thicker overall)
-        const insulDepth=0.22; // thicker for foam
-        const skinThick=0.02;
-        // Front steel skin
-        const front=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W,SLAT_H,skinThick),M3.steel);
-        front.position.set(0,y,insulDepth/2-skinThick/2);grp.add(front);
-        // Foam core (yellow)
-        const foam=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W-0.01,SLAT_H-0.01,insulDepth-skinThick*2),M3.foam);
-        foam.position.set(0,y,0);grp.add(foam);
-        // Back steel skin
-        const back=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W,SLAT_H,skinThick),M3.steel);
-        back.position.set(0,y,-insulDepth/2+skinThick/2);grp.add(back);
-      } else if(type===3){
-        // Perforated - flat slat with punched holes through face
-        const m=new THREE.Mesh(new THREE.BoxGeometry(SLAT_W,SLAT_H,SLAT_DEPTH),mat);
-        m.position.y=y;grp.add(m);
-        // Perforation holes (dark circles on the face, rows)
-        const holeMat=new THREE.MeshStandardMaterial({color:0x0e1118,roughness:1});
-        const holeR=0.035;
-        for(let hx=-SLAT_W/2+0.2;hx<SLAT_W/2-0.1;hx+=0.22){
-          const hole=new THREE.Mesh(new THREE.CylinderGeometry(holeR,holeR,SLAT_DEPTH+0.02,6),holeMat);
-          hole.rotation.x=Math.PI/2; // orient holes through the face (front to back)
-          hole.position.set(hx,y,0);grp.add(hole);
-        }
+  // Title
+  ctx.fillStyle='#ccc';ctx.font='bold 13px "Oswald"';ctx.textAlign='center';
+  ctx.fillText(st.name.toUpperCase(),cx,startY);
+
+  for(let i=0;i<8;i++){
+    const sy=startY+20+i*(slatH+gap);
+
+    if(slatType<=2){
+      // Solid slats
+      const curve=slatType===1?6:0;
+      ctx.fillStyle=i%2===0?'#8a8f9a':'#7d828c';
+
+      if(slatType===2){
+        // Insulated — outer steel + foam core + inner steel
+        ctx.fillStyle='#8a8f9a';ctx.fillRect(cx-slatW/2,sy,slatW,5); // outer steel
+        ctx.fillStyle='#e8d8a0';ctx.fillRect(cx-slatW/2,sy+5,slatW,slatH-10); // foam
+        ctx.fillStyle='#8a8f9a';ctx.fillRect(cx-slatW/2,sy+slatH-5,slatW,5); // inner steel
       } else {
-        // Grille - horizontal rods connected by vertical links
-        if(i%2===0){
-          const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,SLAT_W,10),M3.steel);
-          rod.rotation.z=Math.PI/2;rod.position.y=y;grp.add(rod);
+        // Flat or curved
+        ctx.beginPath();
+        if(curve){
+          ctx.moveTo(cx-slatW/2,sy+slatH);ctx.lineTo(cx-slatW/2,sy+curve);
+          ctx.quadraticCurveTo(cx,sy-curve*1.5,cx+slatW/2,sy+curve);
+          ctx.lineTo(cx+slatW/2,sy+slatH);
+        } else {
+          ctx.rect(cx-slatW/2,sy,slatW,slatH);
         }
-        const spacing=0.4;
-        const offset=i%2===0?0:spacing/2;
-        for(let lx=-SLAT_W/2+offset;lx<=SLAT_W/2;lx+=spacing){
-          const link=new THREE.Mesh(new THREE.BoxGeometry(0.04,SLAT_H+GAP,0.04),M3.steelAlt);
-          link.position.set(lx,y,0);grp.add(link);
+        ctx.fill();
+      }
+
+      // Interlock line
+      ctx.strokeStyle='rgba(0,0,0,0.2)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(cx-slatW/2,sy+slatH+1);ctx.lineTo(cx+slatW/2,sy+slatH+1);ctx.stroke();
+
+    } else if(slatType===3){
+      // Perforated
+      ctx.fillStyle=i%2===0?'#8a8f9a':'#7d828c';
+      ctx.fillRect(cx-slatW/2,sy,slatW,slatH);
+      // Punch holes
+      ctx.fillStyle='#0e1118';
+      for(let j=0;j<Math.floor(slatW/18);j++){
+        for(let k=0;k<2;k++){
+          ctx.beginPath();ctx.arc(cx-slatW/2+12+j*18,sy+10+k*18,4,0,Math.PI*2);ctx.fill();
         }
       }
+    } else {
+      // Grille — rods and links
+      // Every rod is full width, and each link reaches from one rod to the next
+      const pitch=slatH+gap,linkSpacing=30;
+      if(i<7){
+        ctx.fillStyle='#7a7f8a';
+        for(let x=(i%2===0?8:8+linkSpacing/2);x<slatW-5;x+=linkSpacing)ctx.fillRect(cx-slatW/2+x,sy+18,5,pitch);
+      }
+      ctx.fillStyle='#8a8f9a';ctx.fillRect(cx-slatW/2,sy+15,slatW,6);
     }
   }
-  buildSlats(0);
-  window._buildSlats=buildSlats;
 
-  function animate(){
-    requestAnimationFrame(animate);
-    if(!S.isVis())return;
-    if(!S.el.matches(':hover'))grp.rotation.y+=0.003;
-    rnd.render(scene,cam);
+  // Description panel
+  const descEl=document.getElementById('slatDesc');
+  descEl.style.display=narrow?'block':'none';
+  if(descEl.textContent!==st.desc)descEl.textContent=st.desc;
+  if(!narrow){
+    const descX=cx+slatW/2+30;
+    ctx.fillStyle='#ccc';ctx.font='14px "JetBrains Mono"';ctx.textAlign='left';
+    ctx.fillText(st.name,descX,startY+40);
+    ctx.fillStyle='#aaa';ctx.font='16px "Source Sans Pro"';
+    // Word wrap description
+    const words=st.desc.split(' ');let line='',ly=startY+68;
+    words.forEach(word=>{
+      if(ctx.measureText(line+word).width>w-descX-20){ctx.fillText(line,descX,ly);ly+=22;line=word+' '}
+      else line+=word+' ';
+    });
+    ctx.fillText(line,descX,ly);
   }
-  animate();
-})();
-function setSlatType(t){
-  slatType=t;
-  window._buildSlats(t);
-  const st=slatTypes[t];
+
+  // Update readouts
   document.getElementById('slatProfile').textContent=st.name;
-  document.getElementById('slatR').textContent=st.r;
-  document.getElementById('slatWind').textContent=st.wind;
+  document.getElementById('slatR').textContent=st.ins;
+  document.getElementById('slatAir').textContent=st.air;
   document.getElementById('slatVis').textContent=st.vis;
-  document.querySelectorAll('#slat-types .ctrl-btn').forEach((b,i)=>b.classList.toggle('active',i===t));
 }
+drawSlats();
+function setSlatType(t){slatType=t;document.querySelectorAll('#slat-types .ctrl-btn').forEach((b,i)=>b.classList.toggle('active',i===t))}
 
 // ═══ SECTION 5: APPLICATIONS ═══
 let appType=0;
 const apps=[
-  {name:'Warehouse Service Door',size:"12'×12'",feat:'Durability',color:'#6a6a75'},
-  {name:'Fire-Rated Door',size:"10'×10'",feat:'Fire Containment',color:'#ef4444'},
-  {name:'Security Grille',size:"15'×8'",feat:'Visibility + Security',color:'#60a5fa'},
-  {name:'Counter Shutter',size:"8'×4'",feat:'Compact Footprint',color:'#f59e0b'},
-  {name:'Self-Storage Unit',size:"10'×8'",feat:'Low Cost / High Volume',color:'#22c55e'}
+  {name:'Warehouse Service Door',place:'Loading docks',feat:'Built for steady traffic',color:'#a9aebd'},
+  {name:'Fire-Rated Door',place:'Fire-rated walls',feat:'Closes itself in a fire',color:'#ef4444'},
+  {name:'Security Grille',place:'Storefronts, malls',feat:'Secure, but see-through',color:'#60a5fa'},
+  {name:'Counter Shutter',place:'Service windows',feat:'Small enough for a counter',color:'#f59e0b'},
+  {name:'Self-Storage Unit',place:'Storage facilities',feat:'Takes a padlock',color:'#22c55e'}
 ];
 const appC=document.getElementById('appCanvas');const appCtx=appC.getContext('2d');
 
@@ -701,7 +681,7 @@ function drawApp(){
     ctx.fillStyle='#5a5a60';ctx.fillRect(dx,floorY-12,dw,12);
     // Forklift hint
     ctx.fillStyle='#f97316';ctx.fillRect(w*0.7,floorY-25,30,25);ctx.fillRect(w*0.68,floorY-40,8,40);
-    ctx.fillStyle='#888';ctx.font='9px "JetBrains Mono"';ctx.textAlign='center';
+    ctx.fillStyle='#aaa';ctx.font='13px "JetBrains Mono"';ctx.textAlign='center';
     ctx.fillText('LOADING DOCK',cx,h*0.14);
 
   } else if(appType===1){
@@ -715,13 +695,13 @@ function drawApp(){
       ctx.fillRect(dx,dy+i*10,dw,9);
     }
     // Fire rating badge
-    ctx.fillStyle='rgba(239,68,68,0.15)';ctx.fillRect(dx+dw/2-50,dy+dh/2-18,100,36);
+    ctx.fillStyle='rgba(8,9,12,0.85)';ctx.fillRect(dx+dw/2-50,dy+dh/2-18,100,36);
     ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.strokeRect(dx+dw/2-50,dy+dh/2-18,100,36);
     ctx.fillStyle='#ef4444';ctx.font='bold 14px "Oswald"';ctx.textAlign='center';
-    ctx.fillText('3-HOUR RATED',dx+dw/2,dy+dh/2+5);
+    ctx.fillText('FIRE-RATED',dx+dw/2,dy+dh/2+5);
     // Fusible link
     ctx.fillStyle='#ff6644';ctx.beginPath();ctx.arc(dx+dw-20,dy-4,6,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#ccc';ctx.font='8px "JetBrains Mono"';ctx.fillText('FUSIBLE LINK',dx+dw-20,dy-16);
+    ctx.fillStyle='#ccc';ctx.font='13px "JetBrains Mono"';ctx.fillText('FUSIBLE LINK',dx+dw-20,dy-18);
 
   } else if(appType===2){
     // Security grille (mall)
@@ -738,7 +718,7 @@ function drawApp(){
     }
     // Store interior visible behind
     ctx.fillStyle='rgba(255,200,100,0.08)';ctx.fillRect(dx,dy,dw,dh);
-    ctx.fillStyle='#888';ctx.font='9px "JetBrains Mono"';ctx.textAlign='center';
+    ctx.fillStyle='#aaa';ctx.font='13px "JetBrains Mono"';ctx.textAlign='center';
     ctx.fillText('RETAIL STOREFRONT',cx,h*0.14);
 
   } else if(appType===3){
@@ -755,7 +735,7 @@ function drawApp(){
       ctx.fillStyle=i%2===0?'#8a8f9a':'#7d828c';
       ctx.fillRect(dx,dy+i*8,dw,7);
     }
-    ctx.fillStyle='#888';ctx.font='9px "JetBrains Mono"';ctx.textAlign='center';
+    ctx.fillStyle='#aaa';ctx.font='13px "JetBrains Mono"';ctx.textAlign='center';
     ctx.fillText('CONCESSION / SERVICE WINDOW',cx,h*0.14);
 
   } else {
@@ -763,7 +743,7 @@ function drawApp(){
     ctx.fillStyle='#2a2d38';ctx.fillRect(w*0.02,h*0.1,w*0.96,floorY-h*0.1);
     ctx.fillStyle='#222530';ctx.fillRect(w*0.02,floorY,w*0.96,h-floorY);
     // Row of small units
-    const unitW=w*0.18,unitH=(floorY-h*0.2)*0.9;
+    const unitW=(w*0.88-32)/5,unitH=(floorY-h*0.2)*0.9;
     for(let i=0;i<5;i++){
       const ux=w*0.06+i*(unitW+8),uy=h*0.2;
       ctx.fillStyle='#3a3d48';ctx.fillRect(ux-3,uy-3,unitW+6,unitH+6);
@@ -782,19 +762,19 @@ function drawApp(){
         ctx.beginPath();ctx.arc(ux+unitW/2,uy+unitH-10,5,Math.PI,0);ctx.stroke();
       }
     }
-    ctx.fillStyle='#888';ctx.font='9px "JetBrains Mono"';ctx.textAlign='center';
+    ctx.fillStyle='#aaa';ctx.font='13px "JetBrains Mono"';ctx.textAlign='center';
     ctx.fillText('SELF-STORAGE FACILITY',cx,h*0.14);
-    ctx.fillStyle='#22c55e';ctx.font='8px "JetBrains Mono"';
-    ctx.fillText('▲ UNIT OPEN',w*0.06+2*(unitW+8)+unitW/2,floorY+15);
+    ctx.fillStyle='#22c55e';ctx.font='13px "JetBrains Mono"';
+    ctx.fillText('▲ UNLOCKED',w*0.06+2*(unitW+8)+unitW/2,floorY+15);
   }
 
   // App label
-  ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(12,h-32,200,22);
-  ctx.fillStyle=app.color;ctx.font='bold 11px "JetBrains Mono"';ctx.textAlign='left';
+  ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(12,h-34,206,24);
+  ctx.fillStyle=app.color;ctx.font='bold 13px "JetBrains Mono"';ctx.textAlign='left';
   ctx.fillText(app.name.toUpperCase(),18,h-17);
 
   document.getElementById('appName').textContent=app.name;
-  document.getElementById('appSize').textContent=app.size;
+  document.getElementById('appPlace').textContent=app.place;
   document.getElementById('appFeature').textContent=app.feat;
   document.getElementById('appFeature').style.color=app.color;
 }

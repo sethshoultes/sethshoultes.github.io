@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Science of Garage Doors | Interactive 3D Explorer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Source+Sans+Pro:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0c0c0e;--surface:#161619;--surface2:#1e1e22;--border:#2a2a30;
+--accent:#ff6b2b;--accent2:#ffa733;--accent3:#22d3ee;--accent4:#a855f7;
+--text:#e8e6e3;--text2:#b0aeaa;--text3:#b0aeaa;
+--danger:#ef4444;--success:#22c55e;--warn:#eab308;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Source Sans Pro',sans-serif;line-height:1.6;overflow-x:hidden}
+
+/* ─── HERO ─── */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.hero canvas{position:absolute;inset:0;z-index:0}
+.hero-content{position:relative;z-index:2;padding:2rem}
+.hero h1{font-family:'Oswald',sans-serif;font-weight:700;font-size:clamp(2.4rem,6vw,5rem);text-transform:uppercase;letter-spacing:.08em;line-height:1.1;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:.5rem}
+.hero .subtitle{font-family:'JetBrains Mono',monospace;font-size:.95rem;color:var(--text2);letter-spacing:.2em;text-transform:uppercase;margin-bottom:.5rem}
+.hero .lead{max-width:560px;margin:1rem auto 2rem;font-size:1.15rem;color:var(--text)}
+.hero .scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);z-index:2;animation:bob 2s ease-in-out infinite;color:var(--text2);width:100%;font-size:.85rem;letter-spacing:.15em;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+
+/* ─── NAV ─── */
+.nav{position:sticky;top:0;z-index:100;background:rgba(12,12,14,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 1rem;overflow-x:auto;white-space:nowrap}
+.nav-inner{display:flex;gap:0;max-width:1400px;margin:0 auto}
+.nav a{display:inline-block;padding:.85rem 1.1rem;color:var(--text2);text-decoration:none;font-family:'Oswald',sans-serif;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid transparent;transition:all .3s}
+.nav a:hover,.nav a.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ─── SECTIONS ─── */
+.section{max-width:1400px;margin:0 auto;padding:4rem 2rem;opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s}
+.section.visible{opacity:1;transform:translateY(0)}
+.section-header{margin-bottom:2.5rem}
+.section-tag{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:.4rem}
+.section-title{font-family:'Oswald',sans-serif;font-size:clamp(1.6rem,3.5vw,2.8rem);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+
+/* ─── CANVAS ─── */
+.canvas-wrap{position:relative;width:100%;height:500px;background:#141418;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:1.5rem}
+.canvas-wrap canvas{width:100%!important;height:100%!important;display:block}
+.canvas-label{position:absolute;bottom:.8rem;left:.8rem;background:rgba(12,12,14,.88);padding:.35rem .7rem;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);pointer-events:none}
+.controls-bar{position:absolute;top:.8rem;right:.8rem;display:flex;gap:.4rem;z-index:5;flex-wrap:wrap;justify-content:flex-end}
+.ctrl-btn{background:rgba(12,12,14,.88);border:1px solid var(--border);color:var(--text);padding:.45rem .85rem;border-radius:4px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.85rem;letter-spacing:.02em;transition:all .2s;white-space:nowrap}
+.ctrl-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ctrl-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ─── 3D LABELS ─── */
+.label-3d{position:absolute;pointer-events:none;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;background:rgba(12,12,14,.85);padding:.2rem .5rem;border-radius:3px;border:1px solid rgba(255,107,43,.3);white-space:nowrap;transition:opacity .3s;z-index:4}
+.label-3d::before{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);width:6px;height:6px;background:var(--accent);border-radius:50%}
+
+/* ─── INFO GRID ─── */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-top:1.5rem}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.3rem;transition:border-color .3s,transform .3s}
+.info-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.info-card h3{font-family:'Oswald',sans-serif;font-size:1rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-bottom:.6rem}
+.info-card p{color:var(--text2);font-size:1rem;line-height:1.55}
+.info-card p strong{color:var(--text)}
+
+/* ─── SPECS TABLE ─── */
+.specs-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:1rem}
+.specs-table th,.specs-table td{padding:.65rem .85rem;border:1px solid var(--border);text-align:left}
+.specs-table th{background:var(--surface2);font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;font-weight:600;color:var(--accent);font-size:.95rem}
+.specs-table td{color:var(--text2)}
+.specs-table tr:hover td{background:rgba(255,107,43,.04)}
+
+/* ─── TABS ─── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem;overflow-x:auto}
+.tab-btn{padding:.7rem 1.3rem;background:none;border:none;color:var(--text2);font-family:'Oswald',sans-serif;font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;border-bottom:2px solid transparent;transition:all .3s;white-space:nowrap}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ─── BOXES ─── */
+.warning-box{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-left:4px solid var(--danger);border-radius:0 8px 8px 0;padding:1.3rem;margin:1.5rem 0}
+.warning-box h4{font-family:'Oswald',sans-serif;color:var(--danger);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem;font-size:.95rem}
+.warning-box p{color:var(--text2);font-size:1rem}
+.tip-box{background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.15);border-left:4px solid var(--accent3);border-radius:0 8px 8px 0;padding:1.3rem;margin:1.5rem 0}
+.tip-box h4{font-family:'Oswald',sans-serif;color:var(--accent3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem;font-size:.95rem}
+.tip-box p{color:var(--text2);font-size:1rem}
+.src{display:block;margin-top:.6rem;font-size:.9rem;color:var(--text2)}
+.src a{color:var(--accent2)}
+.model-note{color:var(--text2);font-size:1rem;max-width:800px;margin:0 0 1rem}
+
+/* ─── READOUT ─── */
+.readout{display:flex;gap:1rem;flex-wrap:wrap;margin:1.2rem 0}
+.readout-item{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.8rem 1rem;min-width:120px;flex:1}
+.readout-label{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+.readout-value{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:600;color:var(--accent);margin-top:.2rem}
+.readout-unit{font-size:.85rem;color:var(--text2);font-weight:400}
+
+/* ─── SLIDER ─── */
+.slider-group{margin:.8rem 0}
+.slider-group label{display:block;font-family:'JetBrains Mono',monospace;font-size:.9rem;color:var(--text2);margin-bottom:.4rem}
+input[type="range"]{-webkit-appearance:none;width:100%;height:6px;background:#6b6b78;border-radius:2px;outline:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;background:var(--accent);border-radius:50%;cursor:pointer}
+
+/* ─── OSCILLOSCOPE ─── */
+.scope-container{position:relative;background:#0a0a0c;border:2px solid #333;border-radius:8px;padding:1rem;margin:1.5rem 0}
+.scope-canvas{width:100%;height:200px;display:block;border-radius:4px}
+.scope-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem}
+.scope-title{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--accent3);text-transform:uppercase;letter-spacing:.06em}
+.scope-readout{font-family:'JetBrains Mono',monospace;font-size:.9rem;color:var(--success)}
+
+/* ─── FORCE BALANCE CHART ─── */
+.chart-container{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin:1.5rem 0}
+.chart-canvas{width:100%;height:300px;display:block}
+.chart-legend{display:flex;gap:1.5rem;margin-top:1rem;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:.5rem;font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2)}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+
+/* ─── FLOWCHART ─── */
+.flowchart{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:2rem;margin:1.5rem 0;overflow-x:auto}
+.flow-list{display:flex;flex-direction:column;gap:.7rem;max-width:800px}
+.flow-btn{width:100%;padding:.9rem 1rem;border-radius:6px;background:var(--surface2);border:2px solid var(--accent2);color:var(--text);font-family:'Source Sans Pro',sans-serif;font-size:1.1rem;font-weight:600;text-align:left;cursor:pointer;transition:border-color .3s}
+.flow-btn:hover,.flow-btn[aria-expanded="true"]{border-color:var(--accent)}
+.flow-answer{padding:.4rem 1rem 1rem;border-left:4px solid var(--success);color:var(--text)}
+.flow-answer h4{margin:.8rem 0 .2rem;font-size:1rem;color:var(--success)}
+.flow-answer .stop{margin:.6rem 0;padding:.8rem 1rem;background:rgba(239,68,68,.1);border-left:4px solid var(--danger)}
+
+/* ─── ROLLING CODE ANIM ─── */
+.code-anim{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin:1.5rem 0}
+.code-display{display:flex;gap:.3rem;justify-content:center;margin:1rem 0;flex-wrap:wrap}
+.code-digit{width:32px;height:40px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.9rem;color:var(--accent);transition:all .3s}
+.code-digit.changing{background:var(--accent);color:#fff;transform:scale(1.1)}
+.code-status{text-align:center;font-family:'JetBrains Mono',monospace;font-size:.9rem;padding:.5rem 1rem;border-radius:4px;margin-top:1rem}
+.code-status.valid{background:rgba(34,197,94,.1);color:var(--success);border:1px solid rgba(34,197,94,.3)}
+.code-status.invalid{background:rgba(239,68,68,.1);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+
+/* ─── INTERFERENCE DEMO ─── */
+.interference-demo{display:flex;gap:1.5rem;align-items:center;justify-content:center;flex-wrap:wrap;margin:1.5rem 0}
+.bulb-demo{text-align:center;padding:1.2rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;min-width:140px;cursor:pointer;transition:all .3s}
+.bulb-demo:hover{border-color:var(--accent)}
+.bulb-demo.active{border-color:var(--accent);box-shadow:0 0 20px rgba(255,107,43,.12)}
+.bulb-icon{font-size:2.2rem;margin-bottom:.4rem;transition:all .3s}
+.bulb-demo.active .bulb-icon{filter:drop-shadow(0 0 12px rgba(255,200,50,.6))}
+.signal-strength{width:104px;height:104px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.9rem;border:3px solid;transition:all .5s}
+
+/* ─── SPRING CALCULATOR ─── */
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:1.5rem 0}
+.calc-inputs{display:flex;flex-direction:column;gap:.8rem}
+.calc-result{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.3rem}
+.calc-result h4{font-family:'Oswald',sans-serif;color:var(--accent);text-transform:uppercase;font-size:.9rem;margin-bottom:.8rem}
+.calc-row{display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border);font-size:1rem;gap:1rem}
+.calc-row:last-child{border-bottom:none}
+.calc-key{color:var(--text2)}
+.calc-val{color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:600}
+
+/* ─── SIGNAL DIAGRAM ─── */
+.signal-diagram{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin:1.5rem 0}
+.freq-bar{display:flex;align-items:center;gap:1rem;margin:.6rem 0}
+.freq-label{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);min-width:120px}
+.freq-track{flex:1;height:20px;background:var(--surface2);border-radius:4px;position:relative;overflow:hidden}
+.freq-fill{height:100%;border-radius:4px;position:absolute}
+
+/* ─── DIVIDER / FOOTER ─── */
+.divider{height:1px;background:var(--border);margin:0}
+.footer{text-align:center;padding:3rem 2rem;color:var(--text2);font-size:.9rem;border-top:1px solid var(--border)}
+
+/* ─── SOUND TOGGLE ─── */
+.sound-toggle{position:absolute;top:1rem;right:1rem;color:var(--text);z-index:200;background:rgba(12,12,14,.9);border:1px solid var(--border);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .3s;font-size:1.1rem}
+.sound-toggle:hover{border-color:var(--accent)}
+
+@media(max-width:768px){
+.section{padding:2.5rem 1rem}
+.canvas-wrap{height:320px}
+.info-grid,.calc-grid{grid-template-columns:minmax(0,1fr)}
+.nav{position:static;overflow-x:visible;white-space:normal}.nav-inner,.tabs{flex-wrap:wrap}.tabs{overflow-x:visible}
+.tab-btn{padding:.7rem .8rem}.flowchart{padding:1rem;overflow-x:visible}
+.code-digit{width:28px}
+.specs-table,.specs-table tbody,.specs-table tr,.specs-table td{display:block}.specs-table thead{display:none}
+.specs-table tr{border:1px solid var(--border);padding:.8rem;margin-bottom:.8rem}.specs-table td{border:0;padding:.25rem 0}
+.specs-table td:first-child{color:var(--accent);font-weight:600}
+.specs-table td[data-t]::before{content:attr(data-t) ": ";color:var(--text);font-weight:600}
+.readout{gap:.6rem}
+.readout-item{flex:1 1 calc(50% - .6rem);min-width:0;padding:.6rem .8rem}
+}
+@media print{
+.canvas-wrap,.hero,.nav,.sound-toggle,.controls-bar{display:none!important}
+.section{opacity:1!important;transform:none!important;page-break-inside:avoid}
+body{background:#fff;color:#000}
+.info-card{border-color:#ccc}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ SOUND TOGGLE ═══════ -->
+<button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="Sound on or off" aria-label="Sound on or off">🔇</button>
+
+<!-- ═══════ HERO ═══════ -->
+<div class="hero" id="hero">
+<canvas id="heroCanvas"></canvas>
+<div class="hero-content">
+<h1>The Science of<br>Garage Doors</h1>
+<div class="subtitle">Physics · Engineering · Electronics</div>
+<p class="lead">See how your garage door, its springs and its opener work, and what to check when something goes wrong.</p>
+</div>
+<div class="scroll-hint">↓ Scroll to explore ↓</div>
+</div>
+
+<!-- ═══════ NAV ═══════ -->
+<div class="nav">
+<div class="nav-inner">
+<a href="#door-system">Door System</a>
+<a href="#torsion-springs">Torsion Springs</a>
+<a href="#extension-springs">Extension Springs</a>
+<a href="#motor-types">Motor Types</a>
+<a href="#motor-internals">Motor Internals</a>
+<a href="#smart-openers">Smart & Security</a>
+<a href="#led-interference">Radio Noise</a>
+<a href="#troubleshooting">Troubleshooting</a>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 1: DOOR SYSTEM                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="door-system">
+<div class="section-header">
+<div class="section-tag">01 / Mechanics</div>
+<div class="section-title">Sectional Door System</div>
+</div>
+<div class="canvas-wrap" id="doorWrap">
+<canvas id="doorCanvas"></canvas>
+<div class="controls-bar">
+<button class="ctrl-btn" onclick="toggleDoor()">Open / Close</button>
+<button class="ctrl-btn" id="armToggle" onclick="toggleArm()">J-Arm</button>
+</div>
+<div class="canvas-label">Drag to turn · Open/Close to move the door</div>
+</div>
+<p class="model-note">This is a drawing of an example door. The readouts follow the drawing. They aren't measurements of a real one.</p>
+<div id="doorReadout" class="readout">
+<div class="readout-item"><div class="readout-label">Door Position</div><div class="readout-value" id="doorPosVal">0<span class="readout-unit">%</span></div></div>
+<div class="readout-item"><div class="readout-label">Bottom Panel Tilt</div><div class="readout-value" id="panelAngleVal">0<span class="readout-unit">°</span></div></div>
+<div class="readout-item"><div class="readout-label">Weight on the Cables</div><div class="readout-value" id="cableTensionVal">Most</div></div>
+<div class="readout-item"><div class="readout-label">Spring</div><div class="readout-value" id="springTorqueVal">Wound tight</div></div>
+<div class="readout-item"><div class="readout-label">Rollers</div><div class="readout-value" id="rollerSpeedVal">Still</div></div>
+</div>
+<p class="model-note">A spring can still hold force when the door is open. Leave it to a technician.</p>
+<div class="info-grid">
+<div class="info-card"><h3>Sectional Panels</h3><p>The door is a stack of panels, called sections, joined by hinges. The hinges let each section bend around the curve in the track, so the door goes from standing up to lying flat under the ceiling.</p></div>
+<div class="info-card"><h3>Track System</h3><p>There is a track on each side of the door: straight up, around a curve, then back under the ceiling. Rollers on the door ride inside the track and keep the sections lined up. As the door opens, the tracks take on more of its weight.</p></div>
+<div class="info-card"><h3>Counterbalance</h3><p>A garage door is heavy. The springs do most of the lifting, which is why a door in good order feels light. When a spring breaks, all that weight comes back.<span class="src">Source: <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>.</span></p></div>
+<div class="info-card"><h3>Lift Cables & Drums</h3><p>The cables are strands of galvanized steel wire. Each one runs from a bracket at the bottom of the door up to a grooved drum on the spring shaft, and winds onto that drum as the door opens.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2020/06/TDS160-Sectional-Garage-Door-Terminology.pdf" target="_blank" rel="noopener">DASMA data sheet 160</a>.</span></p></div>
+<div class="info-card"><h3>J-Arm Linkage</h3><p>The curved arm joins the opener to the top of the door. It pivots as the door opens, because the top section tips back while the opener pulls in a straight line.</p></div>
+<div class="info-card"><h3>Weather Seal</h3><p>A flexible seal on the bottom edge, called an astragal, closes the gap to the floor. More seal runs up the sides and across the top. The brackets at the bottom corners hold the lift cables, so leave those to a technician.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2020/06/TDS160-Sectional-Garage-Door-Terminology.pdf" target="_blank" rel="noopener">DASMA data sheet 160</a>.</span></p></div>
+</div>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 2: TORSION SPRINGS                  -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="torsion-springs">
+<div class="section-header">
+<div class="section-tag">02 / Physics</div>
+<div class="section-title">Torsion Spring Physics</div>
+</div>
+<div class="canvas-wrap">
+<canvas id="springCanvas"></canvas>
+<div class="controls-bar">
+<button class="ctrl-btn" onclick="windSpring()">Wind ↻</button>
+<button class="ctrl-btn" onclick="unwindSpring()">Unwind ↺</button>
+</div>
+<div class="canvas-label">Wind or unwind to watch the spring change</div>
+</div>
+<div class="readout">
+<div class="readout-item"><div class="readout-label">Wound</div><div class="readout-value" id="turnsVal">0%</div></div>
+<div class="readout-item"><div class="readout-label">Force the Spring Is Holding</div><div class="readout-value" id="energyVal">Low</div></div>
+</div>
+
+<!-- SPRING CALCULATOR -->
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:2rem 0 1rem;font-size:1.2rem;color:var(--accent)">What Changes a Spring</h3>
+<p class="model-note">Start with an example spring and change one thing at a time. The answers only compare your spring with that example. They can't size a spring for a real door. A technician does that from the door's actual weight and the maker's instructions.</p>
+<div class="calc-grid">
+<div class="calc-inputs">
+<div class="slider-group"><label for="wireSlider">Wire: <span id="wireDisplay">same as the example</span></label>
+<input type="range" id="wireSlider" min="177" max="291" value="234" oninput="updateCalc()"></div>
+<div class="slider-group"><label for="coilIDSlider">Coil width: <span id="coilIDDisplay">same as the example</span></label>
+<input type="range" id="coilIDSlider" min="150" max="250" value="200" oninput="updateCalc()"></div>
+<div class="slider-group"><label for="coilCountSlider">Number of coils: <span id="coilCountDisplay">same as the example</span></label>
+<input type="range" id="coilCountSlider" min="60" max="180" value="120" oninput="updateCalc()"></div>
+<div class="slider-group"><label for="weightSlider">Door: <span id="weightDisplay">same as the example</span></label>
+<input type="range" id="weightSlider" min="80" max="220" value="150" oninput="updateCalc()"></div>
+</div>
+<div class="calc-result">
+<h4>Compared With the Example</h4>
+<div class="calc-row"><span class="calc-key">Stiffness</span><span class="calc-val" id="calcIPPT">Same</span></div>
+<div class="calc-row"><span class="calc-key">Turns needed</span><span class="calc-val" id="calcTurns">Same</span></div>
+<div class="calc-row"><span class="calc-key">Strain on the wire</span><span class="calc-val" id="calcStress">Same</span></div>
+<div class="calc-row"><span class="calc-key">Spring length</span><span class="calc-val" id="calcLength">Same</span></div>
+</div>
+</div>
+
+<!-- FORCE BALANCE CHART -->
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:2rem 0 1rem;font-size:1.2rem;color:var(--accent)">Force Balance Diagram</h3>
+<p class="model-note">A simple picture of balance, not a measured door. When the spring pulls about as hard as the door weighs, the lines sit together and the door stays where you leave it. Slide it either way to see a spring that is too loose or too tight. Setting the real one is a technician’s job.</p>
+<div class="slider-group"><label for="tensionSlider">Spring: <span id="tensionDisplay">balanced</span></label>
+<input type="range" id="tensionSlider" min="-8" max="8" value="0" oninput="drawForceBalance()"></div>
+<div class="chart-container">
+<canvas class="chart-canvas" id="forceChart"></canvas>
+<div class="chart-legend">
+<div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Door Weight on the Cables</div>
+<div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div>Spring Pull</div>
+<div class="legend-item"><div class="legend-dot" style="background:var(--success)"></div>Balance Zone</div>
+</div>
+</div>
+
+<div class="warning-box">
+<h4>⚠ Extreme Danger: Torsion Springs</h4>
+<p>A wound torsion spring is under great tension. Spring replacement should ONLY be done by trained professionals with the proper winding bars. Never put a screwdriver, a wrench or locking pliers on a winding cone.<span class="src">Source: <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>, <a href="https://www.clopaydoor.com/common/garage-door-faq" target="_blank" rel="noopener">Clopay's garage door FAQ</a>.</span></p>
+</div>
+<div class="info-grid">
+<div class="info-card"><h3>Every Turn Adds Force</h3><p>A torsion spring stores energy when it is twisted. The more turns it is wound, the harder it pushes back. It is under the most tension when the door is closed.<span class="src">Source: <a href="https://www.leespring.com/learn-about-torsion-springs" target="_blank" rel="noopener">Lee Spring's guide to torsion springs</a>, <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>.</span></p></div>
+<div class="info-card"><h3>Cycle Life</h3><p>Most garage door springs are designed to last 10,000 cycles. One cycle is the door going up and down once, so the more you use the door, the sooner the spring wears out. Rust shortens its life too.<span class="src">Source: <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>, <a href="https://www.dasma.com/wp-content/uploads/2021/12/TDS190.pdf" target="_blank" rel="noopener">DASMA data sheet 190</a>.</span></p></div>
+<div class="info-card"><h3>Matching Spring to Door</h3><p>A spring has to match the weight of its door. The wrong one can shorten the life of the door and the opener, and can make the door unsafe to lift by hand. Even new paint or added parts can make a door too heavy for its spring.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/12/TDS190.pdf" target="_blank" rel="noopener">DASMA data sheet 190</a>.</span></p></div>
+<div class="info-card"><h3>Doors With Two Springs</h3><p>Many doors have two springs that share the load. If one breaks, stop using the door. Clopay advises replacing both at the same time, since they wear together.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS167.pdf" target="_blank" rel="noopener">DASMA data sheet 167</a>, <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>.</span></p></div>
+</div>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 3: EXTENSION SPRINGS (NEW)          -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="extension-springs">
+<div class="section-header">
+<div class="section-tag">03 / The Other Spring</div>
+<div class="section-title">Extension Springs</div>
+</div>
+<div class="canvas-wrap">
+<canvas id="extSpringCanvas"></canvas>
+<div class="controls-bar">
+<button class="ctrl-btn" onclick="toggleExtDoor()">Open / Close</button>
+<button class="ctrl-btn" id="cableToggle" onclick="toggleSafetyCable()">Show safety cable</button>
+</div>
+<div class="canvas-label">Seen from the side. The spring stretches when the door closes</div>
+</div>
+<p class="model-note">This is a drawing of an example door. The readouts follow the drawing. They aren't measurements of a real one.</p>
+<div class="readout">
+<div class="readout-item"><div class="readout-label">Spring</div><div class="readout-value" id="extStretchVal">Stretched</div></div>
+<div class="readout-item"><div class="readout-label">Spring Pull</div><div class="readout-value" id="extForceVal">Most</div></div>
+<div class="readout-item"><div class="readout-label">Weight on the Cables</div><div class="readout-value" id="extWeightVal">Most</div></div>
+</div>
+<p class="model-note">A spring can still hold force when the door is open. Leave it to a technician.</p>
+<div class="info-grid">
+<div class="info-card"><h3>How They Work</h3><p>These springs lift by stretching instead of twisting. They run along the track on each side of the door. Closing the door stretches them, and opening it lets them pull back.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2020/06/TDS160-Sectional-Garage-Door-Terminology.pdf" target="_blank" rel="noopener">DASMA data sheet 160</a>, <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>.</span></p></div>
+<div class="info-card"><h3>Safety Cables</h3><p>A cable threaded through the middle of the spring holds on to the pieces if the spring breaks. The trade calls it a containment cable. Press “Show safety cable” to see it in yellow.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2020/06/TDS160-Sectional-Garage-Door-Terminology.pdf" target="_blank" rel="noopener">DASMA data sheet 160</a>.</span></p></div>
+<div class="info-card"><h3>Pulley System</h3><p>A cable runs from the spring, over a grooved wheel called a pulley, and down to the bottom of the door. That turns the spring’s sideways pull into lift.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2020/06/TDS160-Sectional-Garage-Door-Terminology.pdf" target="_blank" rel="noopener">DASMA data sheet 160</a>.</span></p></div>
+<div class="info-card"><h3>Which One Do You Have?</h3><p>A torsion spring sits above the closed door. Extension springs run along the tracks at the sides. Clopay says doors sold through store chains usually come with extension springs on single-car doors and torsion springs on two-car doors.<span class="src">Source: <a href="https://www.clopaydoor.com/common/garage-door-faq" target="_blank" rel="noopener">Clopay's garage door FAQ</a>.</span></p></div>
+</div>
+<div class="warning-box">
+<h4>⚠ When an Extension Spring Breaks</h4>
+<p>Springs are under high tension. Without a safety cable, broken pieces can fly across the garage and hurt someone. If you have extension springs and don't see a cable running through the middle of each one, ask a technician to check. Don't add or adjust one yourself.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS167.pdf" target="_blank" rel="noopener">DASMA data sheet 167</a>, <a href="https://www.clopaydoor.com/residential/buyingguide/garage-door-spring-system" target="_blank" rel="noopener">Clopay's spring system guide</a>.</span></p>
+</div>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 4: MOTOR TYPES                      -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="motor-types">
+<div class="section-header">
+<div class="section-tag">04 / Drive Systems</div>
+<div class="section-title">Garage Door Opener Types</div>
+</div>
+<div class="tabs">
+<button class="tab-btn active" onclick="showTab('chain',this)">Chain Drive</button>
+<button class="tab-btn" onclick="showTab('belt',this)">Belt Drive</button>
+<button class="tab-btn" onclick="showTab('screw',this)">Screw Drive</button>
+<button class="tab-btn" onclick="showTab('direct',this)">Direct Drive</button>
+<button class="tab-btn" onclick="showTab('jackshaft',this)">Jackshaft</button>
+</div>
+<div class="tab-content active" id="tab-chain">
+<div class="canvas-wrap"><canvas id="chainCanvas"></canvas><div class="canvas-label">Chain Drive: a metal chain on a toothed wheel</div></div>
+<div class="info-grid">
+<div class="info-card"><h3>How It Works</h3><p>The motor turns a toothed wheel that pulls a metal chain along the rail. The chain moves a trolley, and an arm joins the trolley to the door.</p></div>
+<div class="info-card"><h3>Good to Know</h3><p><strong style="color:var(--success)">+</strong> A simple, familiar design.<br><strong style="color:var(--danger)">−</strong> Metal moves on metal, so ask to hear one before you buy if there is a bedroom above the garage.</p></div>
+</div>
+</div>
+<div class="tab-content" id="tab-belt">
+<div class="canvas-wrap"><canvas id="beltCanvas"></canvas><div class="canvas-label">Belt Drive: a reinforced belt</div></div>
+<div class="info-grid">
+<div class="info-card"><h3>How It Works</h3><p>The same rail and trolley as a chain drive, with a reinforced belt in place of the chain.</p></div>
+<div class="info-card"><h3>Good to Know</h3><p><strong style="color:var(--success)">+</strong> Genie calls its belt drive openers “ultra-quiet.”<br><strong style="color:var(--danger)">−</strong> We don’t have a noise test that compares the types side by side, so we don’t list decibels.<span class="src">Source: <a href="https://www.geniecompany.com/garage-door-openers" target="_blank" rel="noopener">Genie's opener page</a>.</span></p></div>
+</div>
+</div>
+<div class="tab-content" id="tab-screw">
+<div class="canvas-wrap"><canvas id="screwCanvas"></canvas><div class="canvas-label">Screw Drive: a turning threaded steel rod</div></div>
+<div class="info-grid">
+<div class="info-card"><h3>How It Works</h3><p>A long threaded rod runs the length of the rail. The motor turns the rod, and the trolley rides along it like a nut on a bolt.</p></div>
+<div class="info-card"><h3>Good to Know</h3><p><strong style="color:var(--success)">+</strong> Genie’s pro screw drive models have the fastest top speed it lists, up to 12 inches per second.<br><strong style="color:var(--danger)">−</strong> Speed isn’t everything. Ask about noise and upkeep too.<span class="src">Source: <a href="https://www.geniecompany.com/pro-garage-door-openers" target="_blank" rel="noopener">Genie's pro opener page</a>.</span></p></div>
+</div>
+</div>
+<div class="tab-content" id="tab-direct">
+<div class="canvas-wrap"><canvas id="directCanvas"></canvas><div class="canvas-label">Direct Drive: the motor travels along a fixed chain</div></div>
+<div class="info-grid">
+<div class="info-card"><h3>How It Works</h3><p>The motor itself moves. It pulls itself along a tight chain that stays still in the rail, and takes the door with it. Sommer developed this system and calls it a travelling motor.<span class="src">Source: <a href="https://www.sommer.eu/en-us/products/garage-door-operators" target="_blank" rel="noopener">Sommer's opener page</a>.</span></p></div>
+<div class="info-card"><h3>Good to Know</h3><p><strong style="color:var(--success)">+</strong> Sommer describes its openers as smooth-running and free of maintenance.<br><strong style="color:var(--danger)">−</strong> That is the maker’s own description, not an independent test.<span class="src">Source: <a href="https://www.sommer.eu/en-us/products/garage-door-operators" target="_blank" rel="noopener">Sommer's opener page</a>.</span></p></div>
+</div>
+</div>
+<div class="tab-content" id="tab-jackshaft">
+<div class="canvas-wrap"><canvas id="jackshaftCanvas"></canvas><div class="canvas-label">Jackshaft: on the wall, turns the spring shaft</div></div>
+<div class="info-grid">
+<div class="info-card"><h3>How It Works</h3><p>The opener mounts on the wall beside the door and turns the spring shaft directly. There is no rail or motor hanging from the ceiling. The drums and cables do the lifting, as they do on any torsion spring door.<span class="src">Source: <a href="https://www.geniecompany.com/garage-door-opener-/model-6172" target="_blank" rel="noopener">Genie's wall mount page</a>.</span></p></div>
+<div class="info-card"><h3>Good to Know</h3><p><strong style="color:var(--success)">+</strong> Opens up the space above where the cars park.<br><strong style="color:var(--danger)">−</strong> It attaches to the spring shaft, so it needs a door with one. Ask a dealer whether it suits your door.<span class="src">Source: <a href="https://www.geniecompany.com/garage-door-opener-/model-6172" target="_blank" rel="noopener">Genie's wall mount page</a>.</span></p></div>
+</div>
+</div>
+<table class="specs-table">
+<thead><tr><th>Type</th><th>Moves the door with</th><th>Where the motor sits</th><th>Top speed Genie lists</th></tr></thead>
+<tbody>
+<tr><td>Chain</td><td data-t="Moves the door with">A chain</td><td data-t="Where the motor sits">On the ceiling</td><td data-t="Top speed Genie lists">Up to 7.5 inches per second (ChainMax 1000)</td></tr>
+<tr><td>Belt</td><td data-t="Moves the door with">A belt</td><td data-t="Where the motor sits">On the ceiling</td><td data-t="Top speed Genie lists">Up to 9 inches per second (SilentMax 1200)</td></tr>
+<tr><td>Screw</td><td data-t="Moves the door with">A threaded rod</td><td data-t="Where the motor sits">On the ceiling</td><td data-t="Top speed Genie lists">Up to 12 inches per second (Model 4064H)</td></tr>
+<tr><td>Direct</td><td data-t="Moves the door with">A motor that travels along the rail</td><td data-t="Where the motor sits">On the rail</td><td data-t="Top speed Genie lists">Not listed</td></tr>
+<tr><td>Jackshaft</td><td data-t="Moves the door with">The spring shaft</td><td data-t="Where the motor sits">On the wall</td><td data-t="Top speed Genie lists">Not listed</td></tr>
+</tbody>
+</table>
+<p class="src">Speeds are one maker’s own figures for one model each, read in December 2026: <a href="https://www.geniecompany.com/garage-door-openers" target="_blank" rel="noopener">Genie's opener page</a>, <a href="https://www.geniecompany.com/pro-garage-door-openers" target="_blank" rel="noopener">Genie's pro opener page</a>. Other makers’ openers differ. For a price, ask for a written quote for your door.</p>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 5: MOTOR INTERNALS                  -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="motor-internals">
+<div class="section-header">
+<div class="section-tag">05 / Electromechanical</div>
+<div class="section-title">Inside the Motor Unit</div>
+</div>
+<div class="canvas-wrap" style="height:520px" id="motorWrap">
+<canvas id="motorCanvas"></canvas>
+<div class="controls-bar">
+<button class="ctrl-btn" onclick="toggleMotorExplode()">Exploded View</button>
+<button class="ctrl-btn" onclick="toggleMotorRun()">Run Motor</button>
+<button class="ctrl-btn" onclick="toggleCurrentFlow()">Show Current</button>
+</div>
+<div class="canvas-label">Take it apart or run it</div>
+</div>
+
+<!-- Worm Gear Interactive -->
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:2rem 0 1rem;font-size:1.2rem;color:var(--accent)">Trading Speed for Force</h3>
+<p class="model-note">A motor spins fast but not very hard. Gears trade that speed for force. Slide to change the gears in this example. It shows the arithmetic, not a particular opener.</p>
+<div class="slider-group"><label for="ratioSlider">Gear ratio: <span id="ratioDisplay">40</span>:1</label>
+<input type="range" id="ratioSlider" min="20" max="80" value="40" oninput="updateGearRatio()"></div>
+<div class="readout">
+<div class="readout-item"><div class="readout-label">Motor Turns</div><div class="readout-value" id="motorRPMVal">40</div></div>
+<div class="readout-item"><div class="readout-label">Output Turns</div><div class="readout-value" id="outputRPMVal">1</div></div>
+<div class="readout-item"><div class="readout-label">Turning Force, Before Friction</div><div class="readout-value" id="torqueMultVal">40<span class="readout-unit">×</span></div></div>
+</div>
+<div class="info-grid">
+<div class="info-card"><h3>Motor</h3><p>The springs do most of the lifting, so the motor can be small. Clopay says 1/3 horsepower is generally enough for a single-car door, and 1/3 or 1/2 horsepower for some heavier two-car doors.<span class="src">Source: <a href="https://www.clopaydoor.com/common/garage-door-faq" target="_blank" rel="noopener">Clopay's garage door FAQ</a>.</span></p></div>
+<div class="info-card"><h3>Gears</h3><p>In this drawing, a spiral gear on the motor turns a larger toothed wheel. The wheel turns much more slowly than the motor, with more force.</p></div>
+<div class="info-card"><h3>Travel Limits</h3><p>The opener has to know where fully open and fully closed are. If those limits are set wrong, the door can stop short or push against the floor. Your opener’s manual shows how to set them.</p></div>
+<div class="info-card"><h3>Safety Reversal</h3><p>A federal rule covers openers made since 1993 for homes in the United States. For most of its travel, a closing door has to start reversing within 2 seconds of touching something in its way. The opener also needs a second safeguard, such as a light-beam sensor, or it can only close while you hold the button down. Sensors go no higher than 6 inches above the floor.<span class="src">Source: <a href="https://www.ecfr.gov/current/title-16/chapter-II/subchapter-B/part-1211" target="_blank" rel="noopener">16 CFR part 1211</a>, <a href="https://www.dasma.com/wp-content/uploads/2026/07/TDS364.pdf" target="_blank" rel="noopener">DASMA data sheet 364</a>.</span></p></div>
+<div class="info-card"><h3>Soft Start and Stop</h3><p>Some openers ease into motion and slow down before they stop, instead of jerking the door. Genie lists it on several DC models.<span class="src">Source: <a href="https://www.geniecompany.com/pro-garage-door-openers" target="_blank" rel="noopener">Genie's pro opener page</a>.</span></p></div>
+<div class="info-card"><h3>Manual Release</h3><p>The red handle disconnects the opener from the door, so you can move it by hand in a power outage. Use it only when the door is closed. If the door is open, a weak spring can let it fall fast. Don’t pull it at all if a spring or cable may be broken. The federal rule requires the handle to be red.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS167.pdf" target="_blank" rel="noopener">DASMA data sheet 167</a>, <a href="https://www.clopaydoor.com/residential/buyingguide/garage-door-spring-system" target="_blank" rel="noopener">Clopay's spring system guide</a>, <a href="https://www.ecfr.gov/current/title-16/chapter-II/subchapter-B/part-1211" target="_blank" rel="noopener">16 CFR part 1211</a>.</span></p></div>
+</div>
+
+<div class="tip-box">
+<h4>💡 DC Motors</h4>
+<p>Many openers sold today run on a DC motor, including the Genie models in the table above. Some also come with a battery, so the door still works when the power is out. If that matters to you, ask for battery backup by name.<span class="src">Source: <a href="https://www.geniecompany.com/garage-door-openers" target="_blank" rel="noopener">Genie's opener page</a>, <a href="https://www.geniecompany.com/pro-garage-door-openers" target="_blank" rel="noopener">Genie's pro opener page</a>.</span></p>
+</div>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 6: SMART & SECURITY                 -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="smart-openers">
+<div class="section-header">
+<div class="section-tag">06 / Connected</div>
+<div class="section-title">Smart Openers & Security</div>
+</div>
+
+<!-- Rolling Code Animation -->
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:0 0 1rem;font-size:1.2rem;color:var(--accent)">Rolling Codes</h3>
+<p class="model-note">The remote sends a different code each time you press it, so an old code that someone recorded shouldn’t open the door. This is a simplified example. The numbers are made up, and a real opener doesn’t just count up by one.</p>
+<div class="code-anim">
+<div style="display:flex;justify-content:space-around;flex-wrap:wrap;gap:1rem">
+<div style="text-align:center"><div style="font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Remote Transmits</div><div class="code-display" id="remoteCode"></div></div>
+<div style="text-align:center"><div style="font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Opener Expects</div><div class="code-display" id="openerCode"></div></div>
+</div>
+<div style="text-align:center;margin-top:1rem">
+<button class="ctrl-btn" onclick="sendRollingCode()" style="margin:.3rem">Send Valid Code</button>
+<button class="ctrl-btn" onclick="replayAttack()" style="margin:.3rem">Replay Old Code</button>
+</div>
+<div class="code-status valid" id="codeStatus">Matched and ready</div>
+</div>
+
+<div class="canvas-wrap" style="height:380px">
+<canvas id="smartCanvas"></canvas>
+<div class="canvas-label">What a smart opener talks to</div>
+</div>
+
+<div class="info-grid">
+<div class="info-card"><h3>Wi-Fi Openers</h3><p>A smart opener joins your home Wi-Fi so you can check the door and open or close it from your phone. Genie builds this in under the name Aladdin Connect, and it works through your home router.<span class="src">Source: <a href="https://www.geniecompany.com/garage-door-opener-/model-6172" target="_blank" rel="noopener">Genie's wall mount page</a>.</span></p></div>
+<div class="info-card"><h3>Changing Codes</h3><p>Genie’s version is called Intellicode. Genie says it picks a new access code from billions of combinations each time the door is used.<span class="src">Source: <a href="https://www.geniecompany.com/garage-door-opener-/model-6172" target="_blank" rel="noopener">Genie's wall mount page</a>.</span></p></div>
+<div class="info-card"><h3>Adding It Later</h3><p>You don’t always need a new opener to get phone control. Add-on controllers exist for many models. Check that the one you want lists your exact opener.</p></div>
+<div class="info-card"><h3>Before You Buy</h3><p>Ask three things. Does it work without the internet? Does it need a paid plan? Does it work with the phone and smart home system you already have?</p></div>
+</div>
+<div class="tip-box">
+<h4>💡 Control Without the Cloud</h4>
+<p>ratgdo is a small control board that wires to the opener and works over your own home network, with no cloud account or subscription. Its maker says it works with nearly all home openers made by Chamberlain and LiftMaster. It’s a project for people who like to tinker.<span class="src">Source: <a href="https://paulwieland.github.io/ratgdo/" target="_blank" rel="noopener">the ratgdo project page</a>.</span></p>
+</div>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 7: LED / EMI INTERFERENCE           -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="led-interference">
+<div class="section-header">
+<div class="section-tag">07 / Radio</div>
+<div class="section-title">LED Radio Interference</div>
+</div>
+<p style="color:var(--text2);font-size:1rem;max-width:800px;margin-bottom:1.5rem">Some LED and compact fluorescent bulbs give off radio noise. A bulb inside the opener sits very close to its radio receiver, so that noise can drown out your remote.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/06/TDS374.pdf" target="_blank" rel="noopener">DASMA data sheet 374</a>.</span></p>
+
+<!-- OSCILLOSCOPE -->
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:0 0 1rem;font-size:1.2rem;color:var(--accent)">Your Remote vs a Noisy Bulb</h3>
+<p class="model-note">A drawing of the idea, not a reading from a real opener. The blue line is your remote. The red line is noise from the bulb.</p>
+<div class="scope-container">
+<div class="scope-header">
+<span class="scope-title">What the opener hears</span>
+<span class="scope-readout" id="scopeSNR">Signal clear</span>
+</div>
+<canvas class="scope-canvas" id="scopeCanvas"></canvas>
+</div>
+<div class="slider-group"><label for="scopeWattSlider">Noise from the bulb: <span id="scopeWattDisplay">none</span></label>
+<input type="range" id="scopeWattSlider" min="0" max="20" value="0" oninput="updateScope()"></div>
+
+<!-- LED CUTAWAY -->
+<div class="canvas-wrap" style="height:400px">
+<canvas id="ledCanvas"></canvas>
+<div class="controls-bar">
+<button class="ctrl-btn" onclick="toggleLEDOn()">Toggle Bulb On/Off</button>
+</div>
+<div class="canvas-label">An LED bulb cut open</div>
+</div>
+
+<!-- HOW MUCH OF THE RECEIVER THE NOISE FILLS -->
+<div class="signal-diagram">
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem;color:var(--accent);font-size:1rem">Same Air, Two Signals</h3>
+<div class="freq-bar"><span class="freq-label">Your remote</span><div class="freq-track"><div class="freq-fill" style="width:25%;left:15%;background:var(--accent)"></div></div></div>
+<div class="freq-bar"><span class="freq-label">Bulb noise</span><div class="freq-track"><div class="freq-fill" id="emiBar" style="width:5%;background:linear-gradient(90deg,rgba(239,68,68,.2),var(--danger),rgba(239,68,68,.2))"></div></div></div>
+<p class="model-note" style="margin:.8rem 0 0">Move the noise slider above. When the red bar spreads over the orange one, the opener has trouble hearing the remote. An example, not to scale.</p>
+</div>
+
+<!-- NOISE SELECTOR -->
+<h3 style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:2rem 0 1rem;font-size:1.1rem">Bulb Noise vs Remote Range</h3>
+<div class="interference-demo">
+<div class="bulb-demo active" onclick="selectBulb(this,0)"><div class="bulb-icon">💡</div><div style="font-family:'Oswald',sans-serif;font-size:1rem">Quiet bulb</div></div>
+<div class="bulb-demo" onclick="selectBulb(this,1)"><div class="bulb-icon">💡</div><div style="font-family:'Oswald',sans-serif;font-size:1rem">A little noise</div></div>
+<div class="bulb-demo" onclick="selectBulb(this,2)"><div class="bulb-icon">💡</div><div style="font-family:'Oswald',sans-serif;font-size:1rem">Noisy bulb</div></div>
+<div class="bulb-demo" onclick="selectBulb(this,3)"><div class="bulb-icon">💡</div><div style="font-family:'Oswald',sans-serif;font-size:1rem">Very noisy bulb</div></div>
+<div style="text-align:center"><div style="font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--text2);margin-bottom:.4rem">Remote range</div><div class="signal-strength" id="signalMeter" style="color:var(--success);border-color:var(--success)">Full</div></div>
+</div>
+
+<div class="info-grid">
+<div class="info-card"><h3>Where the Noise Comes From</h3><p>An LED bulb has a small power supply inside that turns house current into what the LEDs need. That circuit can give off radio noise. The FCC limits how much a bulb can make, but one mounted right beside the receiver can still get in the way.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/06/TDS374.pdf" target="_blank" rel="noopener">DASMA data sheet 374</a>.</span></p></div>
+<div class="info-card"><h3>You Can’t Tell by the Label</h3><p>No brand or type of bulb has been shown to be the main culprit, though some bulbs do make more noise than others.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/06/TDS374.pdf" target="_blank" rel="noopener">DASMA data sheet 374</a>.</span></p></div>
+<div class="info-card"><h3>Signs to Look For</h3><p>The remote only works up close, works some of the time, or doesn’t work at all.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/06/TDS374.pdf" target="_blank" rel="noopener">DASMA data sheet 374</a>.</span></p></div>
+<div class="info-card"><h3>What to Do</h3><p>Change the remote’s battery first. Then look for the list of approved bulbs that many opener makers publish, or buy a bulb sold as low interference for garage door openers. It can also help to straighten the opener’s antenna wire.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/06/TDS374.pdf" target="_blank" rel="noopener">DASMA data sheet 374</a>.</span></p></div>
+</div>
+<div class="tip-box">
+<h4>💡 A Quick Check</h4>
+<p>Turn off or take out the bulbs in the opener and try the remote again. If it works better, a bulb was the problem. Try the other lights in the garage too.<span class="src">Source: <a href="https://www.dasma.com/wp-content/uploads/2021/06/TDS374.pdf" target="_blank" rel="noopener">DASMA data sheet 374</a>.</span></p>
+</div>
+</div>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION 8: TROUBLESHOOTING                  -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="troubleshooting">
+<div class="section-header">
+<div class="section-tag">08 / Diagnostics</div>
+<div class="section-title">Troubleshooting Guide</div>
+</div>
+<p style="color:var(--text2);font-size:1rem;margin-bottom:1.5rem">Tap what your door is doing.</p>
+<div class="flowchart" id="flowchart"></div>
+<p class="src">Source for the spring advice: <a href="https://www.dasma.com/wp-content/uploads/2023/04/TDS167.pdf" target="_blank" rel="noopener">DASMA data sheet 167</a>, <a href="https://www.clopaydoor.com/residential/buyingguide/garage-door-spring-system" target="_blank" rel="noopener">Clopay's spring system guide</a>, <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener">Clopay's guide to broken springs</a>.</p>
+</div>
+
+<!-- ═══════ FOOTER ═══════ -->
+<div class="footer">
+<p style="font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem">The Science of Garage Doors</p>
+<p>Interactive educational reference: Physics, Engineering & Electronics</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- THREE.JS & INTERACTION SCRIPTS                              -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script>
+// ══════════════════════════════
+// UTILITIES
+// ══════════════════════════════
+const scenes = {};
+let soundEnabled = false, audioCtx = null;
+
+// Helper to create+position a mesh without Object.assign on read-only props
+function mk(mesh, opts) {
+  if (opts.position) { const p = opts.position; mesh.position.set(p.x||0, p.y||0, p.z||0); }
+  if (opts.rotation) { const r = opts.rotation; mesh.rotation.set(r.x||0, r.y||0, r.z||0); }
+  if (opts.scale) { const s = opts.scale; mesh.scale.set(s.x||1, s.y||1, s.z||1); }
+  return mesh;
+}
+
+function makeRenderer(canvas) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  r.setClearColor(0x141418, 1);
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.3;
+  return r;
+}
+function fitRenderer(r, c) {
+  const w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
+  if (c.width !== w || c.height !== h) r.setSize(w, h, false);
+  return { w, h };
+}
+function addLights(s) {
+  s.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const d = new THREE.DirectionalLight(0xffffff, 1.0);
+  d.position.set(5, 8, 6);
+  s.add(d);
+  // Fill light from opposite side
+  const fill = new THREE.DirectionalLight(0x8899cc, 0.5);
+  fill.position.set(-4, 3, -5);
+  s.add(fill);
+  // Rim light from behind/below for edge definition
+  const rim = new THREE.DirectionalLight(0xffa54f, 0.3);
+  rim.position.set(0, -2, -6);
+  s.add(rim);
+  // Top light
+  const top = new THREE.DirectionalLight(0xffffff, 0.3);
+  top.position.set(0, 10, 0);
+  s.add(top);
+}
+function orbitControls(cam, canvas, customTarget, startRy = 0.3, startRx = 0.3) {
+  let drag = false, px = 0, py = 0, ry = startRy, rx = startRx;
+  const baseR = cam.position.length();
+  let R = baseR;
+  const target = customTarget || new THREE.Vector3(0, cam.position.y * 0.3, 0);
+  function update() {
+    cam.position.x = R * Math.sin(ry) * Math.cos(rx) + target.x;
+    cam.position.y = R * Math.sin(rx) + target.y;
+    cam.position.z = R * Math.cos(ry) * Math.cos(rx) + target.z;
+    cam.lookAt(target);
+  }
+  canvas.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; });
+  canvas.addEventListener('pointermove', e => { if (!drag) return; ry += (e.clientX - px) * 0.005; rx = Math.max(-1.2, Math.min(1.2, rx + (e.clientY - py) * 0.005)); px = e.clientX; py = e.clientY; update(); });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointerleave', () => drag = false);
+  canvas.addEventListener('touchstart', e => { drag=true; px=e.touches[0].clientX; py=e.touches[0].clientY; }, {passive:true});
+  canvas.addEventListener('touchmove', e => { if(!drag)return; const t=e.touches[0]; ry+=(t.clientX-px)*0.005; rx=Math.max(-1.2,Math.min(1.2,rx+(t.clientY-py)*0.005)); px=t.clientX; py=t.clientY; update(); }, {passive:true});
+  canvas.addEventListener('touchend', ()=>drag=false);
+  update();
+  // Step back until a drawing this wide, tall and deep (half sizes) fits. Call after setting cam.aspect.
+  return { fit(halfW, halfH, depth) {
+    const v = Math.tan(cam.fov * Math.PI / 360);
+    const need = Math.max(baseR, halfW / (v * cam.aspect) + depth, halfH / v + depth);
+    if (Math.abs(need - R) > 0.001) { R = need; update(); }
+  } };
+}
+const onPhone = window.innerWidth < 600;
+// A word that floats in a 3D drawing and always faces the reader
+function makeLabel(text, height) {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '600 56px "Source Sans Pro", sans-serif';
+  x.font = font; cv.width = Math.ceil(x.measureText(text).width) + 40; cv.height = 80;
+  x.font = font; x.fillStyle = 'rgba(12,12,14,.85)'; x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#ffffff'; x.textBaseline = 'middle'; x.fillText(text, 20, 42);
+  const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false }));
+  sp.scale.set(height * cv.width / cv.height, height, 1); sp.renderOrder = 10;
+  return sp;
+}
+
+// Materials - BRIGHT palette for dark backgrounds
+const M = {
+  orange: new THREE.MeshStandardMaterial({ color: 0xff7e3e, metalness: 0.2, roughness: 0.45, emissive: 0xff6b2b, emissiveIntensity: 0.08 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xb0b0b8, metalness: 0.5, roughness: 0.3 }),
+  darkSteel: new THREE.MeshStandardMaterial({ color: 0x7a7a85, metalness: 0.5, roughness: 0.35 }),
+  panel: new THREE.MeshStandardMaterial({ color: 0xeeeeee, metalness: 0.05, roughness: 0.6 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.02, roughness: 0.95 }),
+  copper: new THREE.MeshStandardMaterial({ color: 0xee9944, metalness: 0.45, roughness: 0.3, emissive: 0xcc7722, emissiveIntensity: 0.1 }),
+  green: new THREE.MeshStandardMaterial({ color: 0x44dd77, metalness: 0.15, roughness: 0.4, emissive: 0x22aa55, emissiveIntensity: 0.1 }),
+  cyan: new THREE.MeshStandardMaterial({ color: 0x44ddee, metalness: 0.15, roughness: 0.4, emissive: 0x22ccdd, emissiveIntensity: 0.15 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xff5555, metalness: 0.3, roughness: 0.3, emissive: 0xff3333, emissiveIntensity: 0.1 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0x6a6a72, metalness: 0.35, roughness: 0.5 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x4488cc, metalness: 0.2, roughness: 0.5, emissive: 0x2266aa, emissiveIntensity: 0.08 }),
+  pcb: new THREE.MeshStandardMaterial({ color: 0x228844, roughness: 0.6, emissive: 0x115522, emissiveIntensity: 0.08 }),
+  glow: new THREE.MeshStandardMaterial({ color: 0xffcc44, emissive: 0xffaa00, emissiveIntensity: 1.0 }),
+  wire: new THREE.MeshStandardMaterial({ color: 0x888890, metalness: 0.4, roughness: 0.35 }),
+};
+
+// Scroll observer for section reveal
+const sectionObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.05 });
+document.querySelectorAll('.section').forEach(s => sectionObs.observe(s));
+
+// Scene activation observer — pause off-screen scenes
+const sceneObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    const id = e.target.querySelector('canvas')?.id;
+    if (id && scenes[id]) scenes[id].active = e.isIntersecting;
+  });
+}, { threshold: 0.01 });
+document.querySelectorAll('.canvas-wrap').forEach(w => sceneObs.observe(w));
+
+// ══════════════════════════════
+// SOUND SYSTEM
+// ══════════════════════════════
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function playSound(type) {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const g = audioCtx.createGain();
+  g.connect(audioCtx.destination);
+  if (type === 'click') {
+    const o = audioCtx.createOscillator(); o.type = 'square'; o.frequency.value = 800;
+    o.connect(g); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    o.start(now); o.stop(now + 0.05);
+  } else if (type === 'motor') {
+    const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 120;
+    const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300;
+    o.connect(f); f.connect(g); g.gain.setValueAtTime(0.03, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    o.start(now); o.stop(now + 0.3);
+  }
+}
+
+// ══════════════════════════════
+// SCENE 0: HERO
+// ══════════════════════════════
+(function() {
+  const c = document.getElementById('heroCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  cam.position.set(0, 0, 20);
+  addLights(s);
+  const objs = [];
+  for (let i = 0; i < 30; i++) {
+    let mesh;
+    if (Math.random() > 0.5) {
+      mesh = new THREE.Mesh(new THREE.TorusGeometry(0.3 + Math.random() * 0.5, 0.08, 8, 20),
+        new THREE.MeshStandardMaterial({ color: 0xff6b2b, metalness: 0.4, roughness: 0.3, transparent: true, opacity: 0.2 + Math.random() * 0.15, emissive: 0xff6b2b, emissiveIntensity: 0.15 }));
+    } else {
+      const pts = [];
+      for (let t = 0; t < Math.PI * 6; t += 0.25) pts.push(new THREE.Vector3(Math.cos(t) * 0.3, t * 0.05, Math.sin(t) * 0.3));
+      mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.03, 6, false),
+        new THREE.MeshStandardMaterial({ color: 0xffa733, metalness: 0.3, roughness: 0.3, transparent: true, opacity: 0.18 + Math.random() * 0.12, emissive: 0xffa733, emissiveIntensity: 0.12 }));
+    }
+    mesh.position.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10 - 5);
+    mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+    mesh.userData.spd = { x: (Math.random() - 0.5) * 0.004, y: (Math.random() - 0.5) * 0.004, z: (Math.random() - 0.5) * 0.002 };
+    s.add(mesh); objs.push(mesh);
+  }
+  scenes.heroCanvas = { active: true };
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.heroCanvas.active) return;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    objs.forEach(o => { o.rotation.x += o.userData.spd.x; o.rotation.y += o.userData.spd.y; o.position.y += o.userData.spd.z; if (Math.abs(o.position.y) > 12) o.userData.spd.z *= -1; });
+    r.render(s, cam);
+  })();
+})();
+
+// ══════════════════════════════
+// SCENE 1: GARAGE DOOR SYSTEM
+// ══════════════════════════════
+let doorProgress = 0, doorTarget = 0, showJArm = true;
+(function() {
+  const c = document.getElementById('doorCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+  cam.position.set(7, 4, 9); cam.lookAt(0, 2.2, -2);
+  addLights(s); orbitControls(cam, c, new THREE.Vector3(0, 2.2, -2));
+  s.fog = new THREE.Fog(0x141418, 25, 45);
+  // Floor
+  s.add(mk(new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.85 })), { rotation: { x: -Math.PI / 2 } }));
+  
+  // Door geometry constants
+  const pCount = 5, pH = 0.9, dW = 4.8;
+  const doorHeight = pCount * pH; // 4.5
+  const curveR = 1.0; // Track curve radius
+  const horizTrackY = doorHeight - curveR; // 3.5 — where panels go flat
+  
+  // Frame (surrounds the opening)
+  const frameH = doorHeight + 0.15;
+  [[-2.5, frameH / 2, 0], [2.5, frameH / 2, 0]].forEach(p => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, frameH, 0.15), M.frame); m.position.set(...p); s.add(m); });
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.15, 0.15), M.frame), { position: new THREE.Vector3(0, doorHeight + 0.08, 0) }));
+  
+  // Horizontal tracks (just above the curve exit height, inside garage)
+  [-2.4, 2.4].forEach(x => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 8), M.frame); t.position.set(x, horizTrackY + 0.15, -4.5); s.add(t); });
+  // Track brackets (hanging from above)
+  [-2.4, 2.4].forEach(x => { for (let z = -1.5; z > -8; z -= 2) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), M.frame); b.position.set(x, horizTrackY + 0.5, z); s.add(b); } });
+  // Vertical track sections on each side of the opening
+  [-2.4, 2.4].forEach(x => { const vt = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorHeight, 0.1), M.frame); vt.position.set(x, doorHeight / 2, -0.12); s.add(vt); });
+
+  // Torsion spring (above the header, on interior side)
+  const springY = doorHeight + 0.5;
+  const spPts = [];
+  for (let t = 0; t < Math.PI * 20; t += 0.15) spPts.push(new THREE.Vector3(t * 0.04 - 1.2, 0, Math.sin(t) * 0.08));
+  const spMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spPts), 100, 0.015, 6, false), M.red.clone());
+  spMesh.position.set(0, springY, -0.15); s.add(spMesh);
+  // Shaft
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 5.5, 8), M.darkSteel);
+  shaft.rotation.z = Math.PI / 2; shaft.position.set(0, springY, -0.15); s.add(shaft);
+  // Cable drums
+  [-2.5, 2.5].forEach(x => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.18, 12), M.steel); d.rotation.z = Math.PI / 2; d.position.set(x, springY, -0.15); s.add(d); });
+
+  // Door panels with rollers on INSIDE (negative Z)
+  const panels = [], rollers = [];
+  for (let i = 0; i < pCount; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(dW, pH, 0.1), M.panel));
+    // Panel section line (decorative)
+    g.add(mk(new THREE.Mesh(new THREE.BoxGeometry(dW + 0.01, 0.02, 0.12), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, roughness: 0.8 })), { position: new THREE.Vector3(0, pH / 2 - 0.02, 0) }));
+    // Rollers + hinges on INTERIOR side (negative Z)
+    const pRollers = [];
+    [-2.2, 2.2].forEach(sx => {
+      // Hinge plate
+      const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.03), M.darkSteel);
+      hinge.position.set(sx, pH / 2, -0.08);
+      g.add(hinge);
+      // Roller on hinge
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), M.steel);
+      roller.rotation.x = Math.PI / 2; roller.position.set(sx, pH / 2, -0.14);
+      g.add(roller);
+      // Axle through roller
+      g.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.1, 6), M.darkSteel), { rotation: { x: Math.PI / 2 }, position: new THREE.Vector3(sx, pH / 2, -0.14) }));
+      pRollers.push(roller);
+    });
+    rollers.push(pRollers);
+    // Add strut reinforcement bars to interior of top 3 panels
+    if (i >= 2) {
+      const strutBar = new THREE.Mesh(new THREE.BoxGeometry(dW - 0.3, 0.06, 0.05), M.steel);
+      strutBar.position.set(0, 0, -0.1);
+      g.add(strutBar);
+    }
+    g.position.set(0, pH / 2 + i * pH, 0);
+    s.add(g); panels.push(g);
+  }
+
+  // Bottom astragal seal — thin rubber strip hanging below bottom panel edge, exterior side
+  const seal = new THREE.Mesh(new THREE.BoxGeometry(dW - 0.1, 0.12, 0.02), M.rubber);
+  seal.position.set(0, -pH / 2 - 0.04, 0.06); // Hangs below bottom edge, on outside face
+  panels[0].add(seal);
+  
+  // Strut bar — horizontal reinforcement on interior of bottom panel
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(dW - 0.3, 0.08, 0.06), M.steel);
+  strut.position.set(0, 0, -0.1); // Centered on interior face
+  panels[0].add(strut);
+  
+  // Bottom brackets / fixtures on INTERIOR side (where lift cables attach)
+  [-2.2, 2.2].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.2, 0.12), M.darkSteel); br.position.set(x, -pH / 2 + 0.1, -0.12); panels[0].add(br); });
+
+  // Cables (from interior drums to interior bottom brackets)
+  const cables = [];
+  [-2.3, 2.3].forEach(x => {
+    const cGeo = new THREE.BufferGeometry();
+    const cMat = new THREE.LineBasicMaterial({ color: 0xaaaaaa });
+    const line = new THREE.Line(cGeo, cMat);
+    s.add(line);
+    cables.push({ line, x });
+  });
+
+  // Motor unit (on ceiling, INSIDE the garage)
+  const railY = horizTrackY + 0.3; // Rail slightly above horizontal track
+  const motorBox = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 1.2), M.darkSteel);
+  motorBox.position.set(0, railY + 0.2, -8); s.add(motorBox);
+  s.add(mk(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), M.glow), { position: new THREE.Vector3(0, railY, -8) }));
+  // Rail from motor to door
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 7.5), M.steel), { position: new THREE.Vector3(0, railY, -4.5) }));
+
+  // Trolley (rides on rail)
+  const trolley = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.25), M.orange);
+  trolley.position.set(0, railY, -0.5); s.add(trolley);
+
+  // J-Arm (connects trolley to top of door, curves toward interior)
+  const armGroup = new THREE.Group();
+  const armPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.3, 0.1), new THREE.Vector3(0, -0.8, 0.2)];
+  const armCurve = new THREE.CatmullRomCurve3(armPts);
+  const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 12, 0.03, 6, false), M.steel);
+  armGroup.add(arm);
+  armGroup.position.set(0, railY, -0.5); s.add(armGroup);
+
+  function updateDoor(t) {
+    // Model the door as a chain of connected panels sliding along a path:
+    // Segment 1: Vertical (y = 0 to doorHeight)
+    // Segment 2: 90° curve (radius R at top corner)
+    // Segment 3: Horizontal (extending back into garage along ceiling)
+    
+    const doorHeight = pCount * pH; // Total vertical height
+    const R = curveR; // Track curve radius (shared constant)
+    const curveLen = R * Math.PI / 2; // Arc length of 90° curve
+    const horizLen = 8; // Max horizontal track length
+    const totalPath = doorHeight + curveLen + horizLen;
+    
+    // How far the chain has advanced along the path
+    // At t=1, the bottom panel should be at the top of the vertical section
+    const advance = t * (doorHeight + curveLen);
+    
+    for (let i = 0; i < pCount; i++) {
+      const p = panels[i];
+      // Distance of this panel's CENTER along the path from the bottom
+      const panelCenter = i * pH + pH / 2 + advance;
+      
+      if (panelCenter < doorHeight) {
+        // Panel is in the VERTICAL segment
+        p.position.set(0, panelCenter, 0);
+        p.rotation.x = 0;
+      } else if (panelCenter < doorHeight + curveLen) {
+        // Panel is in the CURVE segment
+        const curveProgress = (panelCenter - doorHeight) / curveLen; // 0 to 1 through curve
+        const angle = curveProgress * Math.PI / 2; // 0 to 90°
+        // Arc centered at (0, doorHeight, -R)
+        p.position.set(0, doorHeight + R * Math.cos(angle) - R, -(R * Math.sin(angle)));
+        p.rotation.x = -angle;
+      } else {
+        // Panel is in the HORIZONTAL segment (on ceiling track)
+        const horizDist = panelCenter - doorHeight - curveLen;
+        p.position.set(0, doorHeight - R, -(R + horizDist));
+        p.rotation.x = -Math.PI / 2;
+      }
+      
+      // Keep panels from going below ground
+      if (panelCenter - pH / 2 < 0) {
+        p.position.set(0, pH / 2, 0);
+        p.rotation.x = 0;
+      }
+      
+      // Spin rollers when moving
+      rollers[i].forEach(rl => { if (Math.abs(doorProgress - doorTarget) > 0.005) rl.rotation.y += 0.15 * Math.sign(doorTarget - doorProgress); });
+    }
+    
+    // Trolley follows the top panel
+    const topPanel = panels[pCount - 1];
+    const trolleyZ = Math.min(-0.3, topPanel.position.z - 0.5);
+    trolley.position.z = trolleyZ;
+    
+    // Update arm
+    if (showJArm) {
+      armGroup.visible = true;
+      armGroup.position.z = trolleyZ;
+      armGroup.position.y = railY;
+      const doorTopY = topPanel.position.y + pH / 2 * Math.cos(topPanel.rotation.x);
+      const doorTopZ = topPanel.position.z - pH / 2 * Math.sin(-topPanel.rotation.x);
+      armGroup.lookAt(0, doorTopY, doorTopZ);
+    } else { armGroup.visible = false; }
+    
+    // Cables (from interior drums to bottom panel brackets)
+    cables.forEach(({ line, x }) => {
+      const drumPos = new THREE.Vector3(x, springY, -0.15);
+      const bracketY = panels[0].position.y - pH / 2 * Math.cos(panels[0].rotation.x) + 0.1;
+      const bracketZ = panels[0].position.z + pH / 2 * Math.sin(-panels[0].rotation.x) - 0.1;
+      line.geometry.setFromPoints([drumPos, new THREE.Vector3(x * 0.95, bracketY, bracketZ)]);
+    });
+    
+    // Readouts
+    const bottomAngle = Math.abs(panels[0].rotation.x) * 180 / Math.PI;
+    document.getElementById('doorPosVal').innerHTML = Math.round(t * 100) + '<span class="readout-unit">%</span>';
+    document.getElementById('panelAngleVal').innerHTML = Math.round(bottomAngle) + '<span class="readout-unit">°</span>';
+    // Words, not figures: this door is a drawing, so it has no real tension or torque to report
+    document.getElementById('cableTensionVal').textContent = t < 0.33 ? 'Most' : t < 0.75 ? 'Less' : 'Least';
+    document.getElementById('springTorqueVal').textContent = t < 0.33 ? 'Wound tight' : t < 0.75 ? 'Unwinding' : 'Less wound';
+    document.getElementById('rollerSpeedVal').textContent = Math.abs(doorProgress - doorTarget) > 0.005 ? 'Rolling' : 'Still';
+  }
+
+  scenes.doorCanvas = { active: true };
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.doorCanvas?.active) return;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (Math.abs(doorProgress - doorTarget) > 0.002) doorProgress += (doorTarget - doorProgress) * 0.018;
+    updateDoor(doorProgress);
+    spMesh.rotation.x += (doorTarget - doorProgress) * 0.5;
+    r.render(s, cam);
+  })();
+})();
+function toggleDoor() { doorTarget = doorTarget < 0.5 ? 1 : 0; playSound('motor'); }
+function toggleArm() { showJArm = !showJArm; document.getElementById('armToggle').textContent = showJArm ? 'J-Arm' : 'No Arm'; }
+
+// ══════════════════════════════
+// SCENE 2: TORSION SPRING
+// ══════════════════════════════
+let springTurns = 0, springDir = 0;
+(function() {
+  const c = document.getElementById('springCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  cam.position.set(4, 2, 6); cam.lookAt(0, 0, 0);
+  addLights(s); orbitControls(cam, c);
+  addGrid(s, 3, -1.0);
+  s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6, 12), M.darkSteel), { rotation: { z: Math.PI / 2 } }));
+  let spMesh = null;
+  const spMat = new THREE.MeshStandardMaterial({ color: 0xff5555, metalness: 0.3, roughness: 0.3, emissive: 0xff2222, emissiveIntensity: 0.08 });
+  function buildSpring(w) {
+    if (spMesh) s.remove(spMesh);
+    const pts = [], coils = 30, len = 3 * Math.max(0.7, 1 - w * 0.012);
+    for (let t = 0; t < Math.PI * 2 * coils; t += 0.15) {
+      const p = t / (Math.PI * 2 * coils);
+      pts.push(new THREE.Vector3((p - 0.5) * len, Math.cos(t + w * 0.5) * 0.35, Math.sin(t + w * 0.5) * 0.35));
+    }
+    spMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 180, 0.04, 6, false), spMat);
+    s.add(spMesh);
+    const stress = w / 7.5;
+    spMat.color.setRGB(Math.min(1, 0.7 + stress * 0.3), Math.max(0.15, 0.5 - stress * 0.45), 0.12);
+    spMat.emissiveIntensity = 0.05 + stress * 0.15;
+  }
+  // End plates + drums + winding cone
+  [-1.6, 1.6].forEach(x => s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 16), M.steel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(x, 0, 0) })));
+  [-2.5, 2.5].forEach(x => s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.2, 16), M.steel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(x, 0, 0) })));
+  s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.35, 0.15, 16), M.orange), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(1.55, 0, 0) }));
+  buildSpring(0);
+  scenes.springCanvas = { active: false };
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.springCanvas?.active) return;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (springDir !== 0) {
+      springTurns = Math.max(0, Math.min(7.5, springTurns + springDir * 0.025));
+      if (springTurns <= 0 || springTurns >= 7.5) springDir = 0;
+      buildSpring(springTurns); updateSpringReadouts();
+    }
+    r.render(s, cam);
+  })();
+})();
+function windSpring() { springDir = 1; playSound('click'); }
+function unwindSpring() { springDir = -1; playSound('click'); }
+function updateSpringReadouts() {
+  const p = springTurns / 7.5;
+  document.getElementById('turnsVal').textContent = Math.round(p * 100) + '%';
+  const force = document.getElementById('energyVal');
+  force.textContent = p < 0.25 ? 'Low' : p < 0.5 ? 'Rising' : p < 0.75 ? 'High' : p < 0.95 ? 'Very high' : 'Highest';
+  force.style.color = p < 0.25 ? 'var(--text)' : p < 0.5 ? 'var(--warn)' : p < 0.75 ? 'var(--accent)' : 'var(--danger)';
+}
+
+// ══════════════════════════════
+// WHAT CHANGES A SPRING
+// ══════════════════════════════
+// Compares the sliders with the starting spring. It never prints a size, a force or a life,
+// because a homeowner could mistake that for a spec.
+function updateCalc() {
+  const wire = document.getElementById('wireSlider').value / 234;
+  const width = (+document.getElementById('coilIDSlider').value + 23.4 * wire) / 223.4;
+  const coils = document.getElementById('coilCountSlider').value / 120;
+  const weight = document.getElementById('weightSlider').value / 150;
+  const say = (x, less, more) => x < 0.97 ? less : x > 1.03 ? more : 'same as the example';
+  const put = (id, x, less, more) => {
+    document.getElementById(id).textContent = x < 0.8 ? (less === 'fewer' ? 'Far ' : 'Much ') + less : x < 0.97 ? 'A bit ' + less : x > 1.25 ? 'Much ' + more : x > 1.03 ? 'A bit ' + more : 'Same';
+  };
+  document.getElementById('wireDisplay').textContent = say(wire, 'thinner', 'thicker');
+  document.getElementById('coilIDDisplay').textContent = say(document.getElementById('coilIDSlider').value / 200, 'narrower', 'wider');
+  document.getElementById('coilCountDisplay').textContent = say(coils, 'fewer', 'more');
+  document.getElementById('weightDisplay').textContent = say(weight, 'lighter', 'heavier');
+  const stiffness = Math.pow(wire, 4) / (width * coils);
+  const strain = weight / Math.pow(wire, 3);
+  put('calcIPPT', stiffness, 'softer', 'stiffer');
+  put('calcTurns', weight / stiffness, 'fewer', 'more');
+  put('calcStress', strain, 'lower', 'higher');
+  put('calcLength', wire * coils, 'shorter', 'longer');
+  drawForceBalance();
+}
+
+// ══════════════════════════════
+// FORCE BALANCE CHART
+// ══════════════════════════════
+function drawForceBalance() {
+  const canvas = document.getElementById('forceChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 48;
+  canvas.height = 300;
+  const W = canvas.width, H = canvas.height;
+  const pad = { t: 20, r: 20, b: 40, l: 55 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const doorWeight = parseInt(document.getElementById('weightSlider').value);
+  const tensionAdj = parseInt(document.getElementById('tensionSlider').value);
+  document.getElementById('tensionDisplay').textContent = tensionAdj === 0 ? 'balanced' : (Math.abs(tensionAdj) < 4 ? 'a little too ' : 'much too ') + (tensionAdj < 0 ? 'loose' : 'tight');
+  ctx.clearRect(0, 0, W, H);
+  // Grid
+  ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + (i / 5) * ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+  // Axis labels
+  ctx.fillStyle = '#b0aeaa'; ctx.font = '13px "JetBrains Mono"';
+  ctx.textAlign = 'right';
+  ctx.fillText('More', pad.l - 8, pad.t + 10);
+  ctx.fillText('Less', pad.l - 8, pad.t + ph);
+  ctx.textAlign = 'left'; ctx.fillText('Closed', pad.l, H - pad.b + 20);
+  ctx.textAlign = 'right'; ctx.fillText('Open', W - pad.r, H - pad.b + 20);
+  ctx.textAlign = 'center'; ctx.fillText('Door position', pad.l + pw / 2, H - 5);
+
+  const maxF = doorWeight * 1.2;
+  const pts = 100;
+  // Weight on the cables: most when the door hangs, less as the tracks take it. A sketch, not a measurement.
+  ctx.strokeStyle = '#ff6b2b'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i <= pts; i++) {
+    const t = i / pts;
+    const effectiveWeight = doorWeight * (1 - 0.85 * t);
+    const x = pad.l + t * pw, y = pad.t + (1 - effectiveWeight / maxF) * ph;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // Spring force curve
+  ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.5; ctx.beginPath();
+  const springForces = [];
+  for (let i = 0; i <= pts; i++) {
+    const t = i / pts;
+    const springForce = doorWeight * ((1 - t * 0.85) + tensionAdj * 0.025) * (0.97 + 0.05 * Math.sin(t * Math.PI * 0.8));
+    springForces.push(springForce);
+    const x = pad.l + t * pw, y = pad.t + (1 - springForce / maxF) * ph;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // Balance zone highlight
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
+  for (let i = 0; i <= pts; i++) {
+    const t = i / pts;
+    const ew = doorWeight * (1 - 0.85 * t);
+    const sf = springForces[i];
+    if (Math.abs(ew - sf) < doorWeight * 0.08) {
+      const x = pad.l + t * pw;
+      ctx.fillRect(x - 1, pad.t, 3, ph);
+    }
+  }
+}
+
+// ══════════════════════════════
+// SCENE 3: EXTENSION SPRINGS
+// ══════════════════════════════
+let extDoorT = 0, extDoorTarget = 0, showSafetyCable = false;
+(function() {
+  const c = document.getElementById('extSpringCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+  cam.position.set(6, 2, 6);
+  addLights(s); const orbit = orbitControls(cam, c, new THREE.Vector3(1.4, 2.5, -3.1), 1.3, 0.12);
+
+  // Floor
+  s.add(mk(new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.85 })), { rotation: { x: -Math.PI / 2 } }));
+
+  // Door geometry — same as sectional door scene
+  const epCount = 4, epH = 1.1, edW = 4.8;
+  const eDoorHeight = epCount * epH; // 4.4
+  const eCurveR = 1.0;
+  const eHorizY = eDoorHeight - eCurveR; // 3.4
+
+  // Frame
+  const eFrameH = eDoorHeight + 0.15;
+  [[-2.5, eFrameH / 2, 0], [2.5, eFrameH / 2, 0]].forEach(p => {
+    s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.12, eFrameH, 0.12), M.frame), { position: new THREE.Vector3(...p) }));
+  });
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.12, 0.12), M.frame), { position: new THREE.Vector3(0, eDoorHeight + 0.06, 0) }));
+
+  // Vertical tracks
+  [-2.4, 2.4].forEach(x => s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.08, eDoorHeight, 0.1), M.frame), { position: new THREE.Vector3(x, eDoorHeight / 2, -0.12) })));
+  // Horizontal tracks
+  [-2.4, 2.4].forEach(x => s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 8), M.frame), { position: new THREE.Vector3(x, eHorizY + 0.15, -4.5) })));
+  // Track brackets
+  [-2.4, 2.4].forEach(x => { for (let z = -1.5; z > -8; z -= 2) s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), M.frame), { position: new THREE.Vector3(x, eHorizY + 0.5, z) })); });
+
+  // Door panels (chain-based, same as main door)
+  const extPanels = [];
+  for (let i = 0; i < epCount; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(edW, epH, 0.08), M.panel));
+    g.add(mk(new THREE.Mesh(new THREE.BoxGeometry(edW + 0.01, 0.02, 0.1), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, roughness: 0.8 })), { position: new THREE.Vector3(0, epH / 2 - 0.02, 0) }));
+    // Hinges + rollers on interior
+    [-2.1, 2.1].forEach(sx => {
+      g.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.03), M.darkSteel), { position: new THREE.Vector3(sx, epH / 2, -0.07) }));
+      g.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8), M.steel), { rotation: { x: Math.PI / 2 }, position: new THREE.Vector3(sx, epH / 2, -0.12) }));
+    });
+    g.position.set(0, epH / 2 + i * epH, 0);
+    s.add(g); extPanels.push(g);
+  }
+
+  // EXTENSION SPRINGS — mounted along the horizontal track on each side
+  // They run parallel to the horizontal tracks, anchored at the rear and connected
+  // to the bottom brackets via cables routed through pulleys
+  const extSprings = [];
+  [-2.6, 2.6].forEach(x => {
+    const sg = { x, group: new THREE.Group() };
+    s.add(sg.group);
+    extSprings.push(sg);
+  });
+
+  // Pulleys at the junction where vertical track meets horizontal track
+  [-2.4, 2.4].forEach(x => {
+    s.add(mk(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12), M.steel), { position: new THREE.Vector3(x, eHorizY + 0.1, -1.0) }));
+  });
+
+  // Lift cables (from bottom brackets, up through pulleys, back to springs)
+  const extCables = [];
+  [-2.3, 2.3].forEach(x => {
+    const geo = new THREE.BufferGeometry();
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xaaaaaa }));
+    s.add(line); extCables.push({ line, x });
+  });
+
+  // Safety cables running through the springs
+  const safetyCables = [];
+  [-2.6, 2.6].forEach(x => {
+    // Fixed at both ends, so it stays put while the spring moves around it
+    const line = mk(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.9, 10), new THREE.MeshBasicMaterial({ color: 0xffee00, toneMapped: false })),
+      { rotation: { x: Math.PI / 2 }, position: new THREE.Vector3(x, eHorizY + 0.15, -3.85) });
+    line.visible = false;
+    s.add(line); safetyCables.push({ line, x });
+  });
+
+  let builtT = -1;
+  function buildExtSprings(t) {
+    safetyCables.forEach(sc => { sc.line.visible = showSafetyCable; });
+    if (t === builtT) return;
+    builtT = t;
+    const stretch = (1 - t) * 2.0; // Stretched when the door is closed, less so when it is open
+    const baseLen = 1.8;
+    const curLen = baseLen + stretch;
+    extSprings.forEach(sg => {
+      // Clear old spring meshes
+      while (sg.group.children.length) { const old = sg.group.children[0]; sg.group.remove(old); old.geometry.dispose(); }
+
+      // Spring runs horizontally along the track, starting from rear anchor
+      const coils = 16;
+      const pts = [];
+      const springStartZ = -6; // Rear anchor point
+      for (let j = 0; j < Math.PI * 2 * coils; j += 0.2) {
+        const progress = j / (Math.PI * 2 * coils);
+        const z = springStartZ + progress * curLen;
+        pts.push(new THREE.Vector3(Math.sin(j) * 0.18, Math.cos(j) * 0.18, z));
+      }
+      if (pts.length > 2) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const springMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 320, 0.028, 6, false), M.red.clone());
+        sg.group.add(springMesh);
+        const stress = stretch / 2.5;
+        springMesh.material.color.setRGB(Math.min(1, 0.75 + stress * 0.25), Math.max(0.15, 0.45 - stress * 0.35), 0.12);
+        springMesh.material.emissive = new THREE.Color(0xff2222);
+        springMesh.material.emissiveIntensity = 0.05 + stress * 0.15;
+      }
+
+      // Rear anchor bracket
+      sg.group.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.06), M.darkSteel), { position: new THREE.Vector3(0, 0, springStartZ) }));
+      // Front end hook
+      sg.group.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), M.orange), { position: new THREE.Vector3(0, 0, springStartZ + curLen) }));
+
+      sg.group.position.set(sg.x, eHorizY + 0.15, 0);
+    });
+
+    // Lift cables: from bottom bracket → up to pulley → back along track to spring end
+    extCables.forEach(({ line, x }, i) => {
+      const bottomY = extPanels[0].position.y - epH / 2 + 0.1;
+      const bottomZ = extPanels[0].position.z - 0.1;
+      const pulleyY = eHorizY + 0.1;
+      const pulleyZ = -1.0;
+      const springEndZ = -6 + baseLen + stretch;
+      line.geometry.setFromPoints([
+        new THREE.Vector3(x * 0.92, bottomY, bottomZ),
+        new THREE.Vector3(x * 0.92, pulleyY, pulleyZ),
+        new THREE.Vector3(x > 0 ? 2.6 : -2.6, eHorizY + 0.15, springEndZ)
+      ]);
+    });
+  }
+
+  // Chain-path door animation (same as sectional door scene)
+  function updateExtDoor(t) {
+    const advance = t * (eDoorHeight + eCurveR * Math.PI / 2);
+    for (let i = 0; i < epCount; i++) {
+      const p = extPanels[i];
+      const panelCenter = i * epH + epH / 2 + advance;
+      if (panelCenter < eDoorHeight) {
+        p.position.set(0, panelCenter, 0);
+        p.rotation.x = 0;
+      } else if (panelCenter < eDoorHeight + eCurveR * Math.PI / 2) {
+        const angle = ((panelCenter - eDoorHeight) / (eCurveR * Math.PI / 2)) * Math.PI / 2;
+        p.position.set(0, eDoorHeight + eCurveR * Math.cos(angle) - eCurveR, -(eCurveR * Math.sin(angle)));
+        p.rotation.x = -angle;
+      } else {
+        const horizDist = panelCenter - eDoorHeight - eCurveR * Math.PI / 2;
+        p.position.set(0, eDoorHeight - eCurveR, -(eCurveR + horizDist));
+        p.rotation.x = -Math.PI / 2;
+      }
+      if (panelCenter - epH / 2 < 0) { p.position.set(0, epH / 2, 0); p.rotation.x = 0; }
+    }
+  }
+
+  scenes.extSpringCanvas = { active: false };
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.extSpringCanvas?.active) return;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (Math.abs(extDoorT - extDoorTarget) > 0.002) extDoorT += (extDoorTarget - extDoorT) * 0.015;
+    orbit.fit(3.7, 2.7, 2);
+    updateExtDoor(extDoorT);
+    buildExtSprings(extDoorT);
+    // Readouts
+    const down = 1 - extDoorT;
+    document.getElementById('extStretchVal').textContent = down > 0.67 ? 'Stretched' : down > 0.25 ? 'Pulling back' : 'Less stretched';
+    document.getElementById('extForceVal').textContent = down > 0.67 ? 'Most' : down > 0.25 ? 'Less' : 'Least';
+    document.getElementById('extWeightVal').textContent = down > 0.67 ? 'Most' : down > 0.25 ? 'Less' : 'Least';
+    r.render(s, cam);
+  })();
+})();
+function toggleExtDoor() { extDoorTarget = extDoorTarget < 0.5 ? 1 : 0; }
+function toggleSafetyCable() { showSafetyCable = !showSafetyCable; document.getElementById('cableToggle').textContent = showSafetyCable ? 'Hide safety cable' : 'Show safety cable'; }
+
+// ══════════════════════════════
+// SCENE 4: DRIVE TYPES (with Jackshaft)
+// ══════════════════════════════
+const driveScenes = {};
+function addGrid(scene, size, y) {
+  // Subtle ground grid for spatial reference
+  const gridMat = new THREE.LineBasicMaterial({ color: 0x3a3a44, transparent: true, opacity: 0.3 });
+  for (let i = -size; i <= size; i += 1) {
+    const pts1 = [new THREE.Vector3(i, y, -size), new THREE.Vector3(i, y, size)];
+    const pts2 = [new THREE.Vector3(-size, y, i), new THREE.Vector3(size, y, i)];
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts1), gridMat));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), gridMat));
+  }
+}
+function createDrive(canvasId, type) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const r = makeRenderer(c), s = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  cam.position.set(2, 1.8, 5); cam.lookAt(0, 0.2, 0);
+  addLights(s); const orbit = orbitControls(cam, c, new THREE.Vector3(0, 0.1, 0), onPhone ? -0.6 : 0.3);
+  addGrid(s, 4, -0.5);
+  
+  // T-Rail (common to chain, belt, screw — the channel the trolley rides in)
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 0.15), M.darkSteel);
+  s.add(rail);
+  // Rail top flange
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(8, 0.03, 0.3), M.darkSteel), { position: new THREE.Vector3(0, 0.06, 0) }));
+  
+  let trolley, parts = {};
+  
+  // Motor housing (at far end of rail)
+  const housing = new THREE.Group();
+  const housingBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.6, 0.8), M.darkSteel);
+  housing.add(housingBody);
+  // Motor light bulb
+  housing.add(mk(new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), M.glow), { position: new THREE.Vector3(0, -0.2, 0.3) }));
+  // Cover/lid
+  housing.add(mk(new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.02, 0.82), new THREE.MeshStandardMaterial({ color: 0x9a9aa5, metalness: 0.3, roughness: 0.4 })), { position: new THREE.Vector3(0, 0.31, 0) }));
+  housing.position.set(-3.5, 0.35, 0);
+  s.add(housing);
+
+  if (type === 'chain') {
+    // ── CHAIN DRIVE ──
+    // Chain links along the top of the rail — chain enters motor housing at one end
+    for (let i = -2.8; i < 3.5; i += 0.1) {
+      const isOuter = Math.floor(i * 10) % 2 === 0;
+      const link = new THREE.Mesh(
+        new THREE.BoxGeometry(0.07, isOuter ? 0.04 : 0.03, isOuter ? 0.06 : 0.04),
+        M.steel
+      );
+      link.position.set(i, 0.09, 0);
+      s.add(link);
+      if (isOuter) {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 4), M.darkSteel);
+        pin.rotation.x = Math.PI / 2;
+        pin.position.set(i, 0.09, 0);
+        s.add(pin);
+      }
+    }
+    // Return chain run underneath the rail
+    s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.02, 0.04), M.steel), 
+      { position: new THREE.Vector3(0.35, -0.06, 0) }));
+    
+    // Sprocket is INSIDE the motor housing — not visible
+    // We still track it for animation but don't add it to the scene
+    parts.sprocket = null;
+    
+    // Small idler at far end where chain wraps around
+    const idler = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.015, 6, 12), M.steel);
+    idler.position.set(3.5, 0.02, 0);
+    s.add(idler);
+    
+    // Trolley carriage
+    trolley = new THREE.Group();
+    trolley.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.3), M.orange));
+    trolley.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), M.steel), { position: new THREE.Vector3(0, -0.26, 0) }));
+    trolley.position.set(1, 0.2, 0);
+    s.add(trolley);
+
+  } else if (type === 'belt') {
+    // ── BELT DRIVE ──
+    // Belt is a single toothed strip running along the TOP of the T-rail
+    // It enters the motor housing at one end, wraps around idler at far end
+    // NO visible gear/pulley — drive mechanism is inside the motor housing
+    const motorX = -3.0, idlerX = 3.5;
+    const idlerR = 0.08;
+    
+    // Belt — dark toothed strip running along top of rail
+    const beltMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, metalness: 0.05, roughness: 0.9 });
+    // Main belt strip on top of rail
+    s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(idlerX - motorX + 0.5, 0.015, 0.06), beltMat),
+      { position: new THREE.Vector3((motorX + idlerX) / 2, 0.065, 0) }));
+    // Belt teeth (visible ridges along the top)
+    for (let x = motorX + 0.1; x < idlerX + 0.2; x += 0.045) {
+      s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.058), beltMat),
+        { position: new THREE.Vector3(x, 0.08, 0) }));
+    }
+    // Return run underneath the rail (barely visible)
+    s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(idlerX - motorX + 0.5, 0.012, 0.05), beltMat),
+      { position: new THREE.Vector3((motorX + idlerX) / 2, -0.06, 0) }));
+    
+    // Idler wheel at far end (small, where belt wraps around)
+    const idlerPulley = new THREE.Group();
+    const ipWheel = new THREE.Mesh(new THREE.CylinderGeometry(idlerR, idlerR, 0.06, 12), M.steel);
+    ipWheel.rotation.x = Math.PI / 2;
+    idlerPulley.add(ipWheel);
+    idlerPulley.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.08, 6), M.darkSteel), { rotation: { x: Math.PI / 2 } }));
+    idlerPulley.position.set(idlerX + 0.2, 0, 0);
+    s.add(idlerPulley);
+    parts.sprocket = idlerPulley;
+    
+    // Trolley carriage (clamped to belt on top of rail)
+    trolley = new THREE.Group();
+    trolley.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.3), M.orange));
+    trolley.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), M.steel), { position: new THREE.Vector3(0, -0.26, 0) }));
+    trolley.position.set(1, 0.2, 0);
+    s.add(trolley);
+
+  } else if (type === 'screw') {
+    // ── SCREW DRIVE ──
+    // Core rod (the shaft)
+    const rodLen = 7;
+    s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, rodLen, 12), M.steel), { rotation: { z: Math.PI / 2 } }));
+    
+    // Visible threads — large helical ridge wrapping the rod
+    const threadPts = [];
+    const threadPitch = 0.12; // Distance between threads
+    const threadRadius = 0.1; // How far threads stick out
+    for (let t = 0; t < Math.PI * 2 * (rodLen / threadPitch); t += 0.08) {
+      const progress = t / (Math.PI * 2 * (rodLen / threadPitch));
+      const x = (progress - 0.5) * rodLen;
+      threadPts.push(new THREE.Vector3(x, Math.cos(t) * threadRadius, Math.sin(t) * threadRadius));
+    }
+    const threadCurve = new THREE.CatmullRomCurve3(threadPts);
+    const threadMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(threadCurve, 500, 0.018, 5, false),
+      new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.5, roughness: 0.25 })
+    );
+    s.add(threadMesh);
+    parts.rod = threadMesh;
+    
+    // Trolley with internal nut coupling visible
+    trolley = new THREE.Group();
+    const trolleyBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.35), M.orange);
+    trolley.add(trolleyBody);
+    // Plastic nut coupling (visible as yellow insert)
+    const nutCoupling = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.4, 8), 
+      new THREE.MeshStandardMaterial({ color: 0xddcc44, metalness: 0.1, roughness: 0.6, emissive: 0xbbaa22, emissiveIntensity: 0.1 }));
+    nutCoupling.rotation.z = Math.PI / 2;
+    trolley.add(nutCoupling);
+    // Arm bracket
+    trolley.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), M.steel), { position: new THREE.Vector3(0, -0.32, 0) }));
+    trolley.position.set(1, 0.12, 0);
+    s.add(trolley);
+    
+    // Hide T-rail for screw drive — the rod IS the rail
+    rail.visible = false;
+    s.children.forEach(ch => { if (ch.geometry && ch.geometry.parameters && ch.geometry.parameters.width === 8 && ch.geometry.parameters.height === 0.03) ch.visible = false; });
+
+  } else if (type === 'direct') {
+    // ── DIRECT DRIVE ──
+    // Stationary chain embedded in rail
+    for (let i = -3.5; i < 3.5; i += 0.1) {
+      s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.05), M.darkSteel), { position: new THREE.Vector3(i, -0.02, 0) }));
+    }
+    // The motor IS the trolley — it moves along the rail
+    trolley = new THREE.Group();
+    const motorBody = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.6), M.orange);
+    trolley.add(motorBody);
+    // Motor end cap
+    trolley.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), M.darkSteel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(0.42, 0, 0) }));
+    // Internal gear (meshes with stationary chain)
+    parts.gear = mk(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12), M.steel), { position: new THREE.Vector3(0, -0.17, 0) });
+    trolley.add(parts.gear);
+    // Arm bracket
+    trolley.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.35, 0.06), M.steel), { position: new THREE.Vector3(0, -0.42, 0) }));
+    // Power cable (flexible, trails behind motor)
+    trolley.position.set(0, 0.32, 0);
+    s.add(trolley);
+    housing.visible = false;
+
+  } else if (type === 'jackshaft') {
+    // ── JACKSHAFT / WALL-MOUNT ──
+    rail.visible = false;
+    s.children.forEach(ch => { if (ch.geometry && ch.geometry.parameters && ch.geometry.parameters.width === 8 && ch.geometry.parameters.height === 0.03) ch.visible = false; });
+    
+    // Wall-mounted motor housing (vertical, beside the torsion shaft)
+    housing.position.set(-2.8, 0, 0);
+    housing.rotation.z = 0;
+    housingBody.geometry = new THREE.BoxGeometry(0.7, 0.9, 0.5);
+    
+    // Torsion shaft (horizontal, what the motor drives)
+    s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 6, 10), M.steel), { rotation: { z: Math.PI / 2 } }));
+    
+    // Torsion spring on shaft
+    const jSpPts = [];
+    for (let t = 0; t < Math.PI * 18; t += 0.15) jSpPts.push(new THREE.Vector3(t * 0.05 - 0.8, Math.cos(t) * 0.22, Math.sin(t) * 0.22));
+    s.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(jSpPts), 80, 0.022, 6, false), M.red));
+    
+    // Cable drums at each end
+    [2.5, -2.2].forEach(x => {
+      const drum = new THREE.Group();
+      drum.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.18, 12), M.steel));
+      // Drum flange
+      drum.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.02, 12), M.darkSteel), { position: new THREE.Vector3(0, 0.09, 0) }));
+      drum.rotation.z = Math.PI / 2;
+      drum.position.set(x, 0, 0);
+      s.add(drum);
+    });
+    
+    // Drive gear connection between motor and shaft
+    parts.gear = mk(new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 8, 16), M.orange), { position: new THREE.Vector3(-2.35, 0, 0) });
+    s.add(parts.gear);
+    // Smaller gear on motor output
+    s.add(mk(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 12), M.orange), { position: new THREE.Vector3(-2.55, 0, 0) }));
+    
+    // Cables dropping down from drums
+    [-2.2, 2.5].forEach(x => {
+      const cPts = [new THREE.Vector3(x, 0, 0), new THREE.Vector3(x, -1.5, 0.3)];
+      s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cPts), new THREE.LineBasicMaterial({ color: 0xaaaaaa })));
+    });
+    
+    trolley = null;
+  }
+  parts.trolley = trolley;
+  const data = { r, s, cam, c, parts, orbit, time: 0, active: false };
+  driveScenes[type] = data;
+  scenes[canvasId] = data;
+}
+createDrive('chainCanvas', 'chain');
+
+function animDrives() {
+  requestAnimationFrame(animDrives);
+  for (const type in driveScenes) {
+    const d = driveScenes[type];
+    if (!d.c.closest('.tab-content.active') || !d.active) continue;
+    d.time += 0.016;
+    const { w, h } = fitRenderer(d.r, d.c); d.cam.aspect = w / h; d.cam.updateProjectionMatrix();
+    d.orbit.fit(onPhone ? 3.8 : 4.1, 1.6, onPhone ? 2.4 : 1.3);
+    if (d.parts.trolley) d.parts.trolley.position.x = Math.sin(d.time * 0.5) * 2.5;
+    if (d.parts.sprocket) {
+      if (type === 'jackshaft') d.parts.sprocket.rotation.y += 0.03;
+      else d.parts.sprocket.rotation.z += 0.03;
+    }
+    if (d.parts.gear) d.parts.gear.rotation.z += 0.04;
+    if (d.parts.rod) d.parts.rod.rotation.x += 0.02;
+    d.r.render(d.s, d.cam);
+  }
+}
+animDrives();
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  // Deactivate all drive scenes, activate the selected one
+  for (const key in driveScenes) driveScenes[key].active = false;
+  if (!driveScenes[name]) createDrive(name + 'Canvas', name);
+  if (driveScenes[name]) driveScenes[name].active = true;
+}
+
+// ══════════════════════════════
+// SCENE 5: MOTOR INTERNALS
+// ══════════════════════════════
+let motorExploded = false, motorRunning = false, showCurrent = false, motorExplodeT = 0;
+(function() {
+  const c = document.getElementById('motorCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+  cam.position.set(4.5, 3, 5);
+  addLights(s); const orbit = orbitControls(cam, c, new THREE.Vector3(0, 0.2, 0));
+  const motorPt = new THREE.PointLight(0xffeedd, 0.6, 8);
+  motorPt.position.set(0, 0.5, 0); s.add(motorPt);
+  addGrid(s, 3, -1.0);
+
+  // ── RECTANGULAR HOUSING (split for exploded view) ──
+  const housingMat = new THREE.MeshStandardMaterial({ color: 0x8888a0, metalness: 0.3, roughness: 0.4, transparent: true, opacity: 0.4 });
+  // Top cover
+  const housingTop = mk(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1.6), housingMat.clone()), { position: new THREE.Vector3(0, 0.65, 0) });
+  housingTop.userData.eo = new THREE.Vector3(0, 2.0, 0); s.add(housingTop);
+  // Bottom plate
+  const housingBot = mk(new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1.6), housingMat.clone()), { position: new THREE.Vector3(0, -0.65, 0) });
+  housingBot.userData.eo = new THREE.Vector3(0, -1.5, 0); s.add(housingBot);
+  // Side walls (thin, transparent)
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x8888a0, metalness: 0.3, roughness: 0.4, transparent: true, opacity: 0.2 });
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 0.03), wallMat), { position: new THREE.Vector3(0, 0, 0.8) }));
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 0.03), wallMat), { position: new THREE.Vector3(0, 0, -0.8) }));
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.3, 1.6), wallMat), { position: new THREE.Vector3(1.1, 0, 0) }));
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.3, 1.6), wallMat), { position: new THREE.Vector3(-1.1, 0, 0) }));
+
+  // ── MOTOR (horizontal cylinder on its side) ──
+  const motorGroup = new THREE.Group();
+  // Motor can - horizontal cylinder
+  const motorCan = mk(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.7, 16), M.darkSteel), { rotation: { z: Math.PI / 2 } });
+  motorGroup.add(motorCan);
+  // Motor end caps
+  motorGroup.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 16), M.steel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(0.36, 0, 0) }));
+  motorGroup.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 16), M.steel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(-0.36, 0, 0) }));
+
+  // Stator windings visible through transparent motor can
+  const currentMeshes = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 8), M.copper);
+    coil.position.set(0, Math.sin(a) * 0.25, Math.cos(a) * 0.25);
+    coil.rotation.y = Math.PI / 2;
+    motorGroup.add(coil);
+    const flowMat = new THREE.MeshStandardMaterial({ color: 0x44ff44, emissive: 0x44ff44, emissiveIntensity: 0.8, transparent: true, opacity: 0 });
+    const flow = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.035, 6, 8), flowMat);
+    flow.position.copy(coil.position); flow.rotation.copy(coil.rotation);
+    motorGroup.add(flow);
+    currentMeshes.push(flowMat);
+  }
+
+  // Rotor inside motor (visible through transparent casing)
+  const rotor = new THREE.Group();
+  const rotorCore = mk(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.55, 12), M.darkSteel), { rotation: { z: Math.PI / 2 } });
+  rotor.add(rotorCore);
+  // Rotor bars
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    rotor.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.6, 4), M.steel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(0, Math.sin(a) * 0.12, Math.cos(a) * 0.12) }));
+  }
+  motorGroup.add(rotor);
+
+  // Motor shaft extending out to the worm
+  const motorShaft = mk(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), M.steel), { rotation: { z: Math.PI / 2 }, position: new THREE.Vector3(0.7, 0, 0) });
+  motorGroup.add(motorShaft);
+
+  motorGroup.position.set(-0.4, 0, 0.15);
+  motorGroup.userData.eo = new THREE.Vector3(-2.0, 0, 0);
+  s.add(motorGroup);
+
+  // ── WORM (helical gear on motor shaft) ──
+  const wormGroup = new THREE.Group();
+  const wPts = [];
+  for (let t = 0; t < Math.PI * 10; t += 0.15)
+    wPts.push(new THREE.Vector3(t * 0.012 - 0.18, Math.cos(t) * 0.07, Math.sin(t) * 0.07));
+  wormGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wPts), 50, 0.015, 5, false), M.steel));
+  // Worm core shaft
+  wormGroup.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 8), M.darkSteel), { rotation: { z: Math.PI / 2 } }));
+  wormGroup.position.set(0.55, 0, 0.15);
+  wormGroup.userData.eo = new THREE.Vector3(1.5, 0, 1.5);
+  s.add(wormGroup);
+
+  // ── SPUR GEAR (large flat toothed disc) ──
+  const spurGear = new THREE.Group();
+  // Main gear disc - THICK, visible teeth
+  spurGear.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 24), M.steel));
+  // Gear teeth around circumference
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.035), M.steel);
+    tooth.position.set(Math.cos(a) * 0.47, 0, Math.sin(a) * 0.47);
+    tooth.rotation.y = -a;
+    spurGear.add(tooth);
+  }
+  // Hub with keyway
+  spurGear.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.15, 8), M.darkSteel));
+  // Vertical output shaft going UP to sprocket
+  const outputShaft = mk(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), M.steel), { position: new THREE.Vector3(0, 0.5, 0) });
+  spurGear.add(outputShaft);
+  spurGear.position.set(0.55, -0.15, 0.15);
+  spurGear.userData.eo = new THREE.Vector3(1.5, -1.5, 0);
+  s.add(spurGear);
+  const wheel = spurGear; // For animation reference
+
+  // ── OUTPUT SPROCKET (on top, driven by spur gear shaft) ──
+  const outputSprocket = new THREE.Group();
+  outputSprocket.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), M.orange));
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.02), M.orange);
+    tooth.position.set(Math.cos(a) * 0.23, 0, Math.sin(a) * 0.23);
+    tooth.rotation.y = -a;
+    outputSprocket.add(tooth);
+  }
+  outputSprocket.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 8), M.darkSteel));
+  outputSprocket.position.set(0.55, 0.7, 0.15);
+  s.add(outputSprocket);
+
+  // ── CAPACITOR (cylindrical, mounted in housing) ──
+  const cap = new THREE.Group();
+  cap.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 8), M.blue), { rotation: { z: Math.PI / 2 } }));
+  // Leads
+  cap.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4), M.wire), { position: new THREE.Vector3(0.18, 0, 0) }));
+  cap.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4), M.wire), { position: new THREE.Vector3(-0.18, 0, 0) }));
+  cap.position.set(-0.6, 0.35, -0.4);
+  cap.userData.eo = new THREE.Vector3(-2.0, 1.2, -1.5);
+  s.add(cap);
+
+  // ── PCB CONTROLLER BOARD ──
+  const pcb = new THREE.Group();
+  pcb.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 0.5), M.pcb));
+  for (let i = 0; i < 6; i++) {
+    pcb.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.04 + Math.random() * 0.06, 0.02, 0.03 + Math.random() * 0.03),
+      new THREE.MeshStandardMaterial({ color: Math.random() > 0.5 ? 0x555560 : 0xcc5544 })),
+      { position: new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.025, (Math.random() - 0.5) * 0.3) }));
+  }
+  // Big relay
+  pcb.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.08), M.darkSteel), { position: new THREE.Vector3(0.2, 0.04, 0.1) }));
+  pcb.position.set(0, 0.5, -0.25);
+  pcb.userData.eo = new THREE.Vector3(0, 2.5, -1.5);
+  s.add(pcb);
+
+  // ── LIMIT SWITCH ASSEMBLY ──
+  const limSw = new THREE.Group();
+  limSw.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.06), M.orange));
+  // Small arm
+  limSw.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.01, 0.02), M.steel), { position: new THREE.Vector3(0.08, 0.04, 0) }));
+  limSw.position.set(0.8, -0.45, -0.3);
+  limSw.userData.eo = new THREE.Vector3(2.0, -1.0, -1.5);
+  s.add(limSw);
+
+  // ── WIRING (decorative) ──
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0xcc3333, roughness: 0.8 });
+  const wire1Pts = [new THREE.Vector3(-0.4, 0.3, 0.15), new THREE.Vector3(-0.2, 0.45, -0.1), new THREE.Vector3(0, 0.5, -0.25)];
+  s.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire1Pts), 8, 0.008, 4, false), wireMat));
+  const wire2Pts = [new THREE.Vector3(-0.6, 0.3, -0.4), new THREE.Vector3(-0.3, 0.45, -0.3), new THREE.Vector3(0, 0.5, -0.25)];
+  s.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire2Pts), 8, 0.008, 4, false),
+    new THREE.MeshStandardMaterial({ color: 0x3355cc, roughness: 0.8 })));
+
+  const explodables = [housingTop, housingBot, motorGroup, wormGroup, spurGear, cap, pcb, limSw];
+  explodables.forEach(o => { if (!o.userData.bp) o.userData.bp = o.position.clone(); });
+
+  scenes.motorCanvas = { active: false };
+  let mTime = 0;
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.motorCanvas?.active) return;
+    mTime += 0.016;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const tt = motorExploded ? 1 : 0;
+    motorExplodeT += (tt - motorExplodeT) * 0.04;
+    orbit.fit(1.4 + 1.9 * motorExplodeT, 1 + 2.2 * motorExplodeT, 1);
+    explodables.forEach(o => { if (o.userData.eo && o.userData.bp) o.position.lerpVectors(o.userData.bp, o.userData.bp.clone().add(o.userData.eo), motorExplodeT); });
+    if (motorRunning) {
+      rotor.rotation.x += 0.12; // Motor spins around horizontal axis
+      spurGear.rotation.y += 0.12 / 40; // Spur gear slow (worm reduction)
+      outputSprocket.rotation.y += 0.12 / 40; // Same as spur gear
+    }
+    currentMeshes.forEach((mat, i) => {
+      if (showCurrent && motorRunning) {
+        const phase = Math.sin(mTime * 8 + i * Math.PI / 2);
+        mat.opacity = Math.max(0, phase) * 0.6;
+        mat.emissiveIntensity = Math.max(0, phase) * 1.2;
+      } else { mat.opacity = 0; }
+    });
+    r.render(s, cam);
+  })();
+})();
+function toggleMotorExplode() { motorExploded = !motorExploded; }
+function toggleMotorRun() { motorRunning = !motorRunning; playSound('motor'); }
+function toggleCurrentFlow() { showCurrent = !showCurrent; }
+
+// Worm Gear Ratio
+function updateGearRatio() {
+  const ratio = parseInt(document.getElementById('ratioSlider').value);
+  document.getElementById('ratioDisplay').textContent = ratio;
+  document.getElementById('motorRPMVal').textContent = ratio;
+  document.getElementById('torqueMultVal').innerHTML = ratio + '<span class="readout-unit">×</span>';
+}
+
+// ══════════════════════════════
+// SCENE 6: SMART HOME
+// ══════════════════════════════
+(function() {
+  const c = document.getElementById('smartCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+  cam.position.set(0, 4, 8);
+  addLights(s); const orbit = orbitControls(cam, c, new THREE.Vector3(0, 0.3, 0), 0, 0.6);
+  const hub = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.8), M.darkSteel); s.add(hub);
+  s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 6), M.steel), { position: new THREE.Vector3(0.4, 0.5, 0) }));
+  const rings = [];
+  for (let i = 0; i < 4; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1 + i * 0.8, 0.015, 8, 32), new THREE.MeshStandardMaterial({ color: 0x44eeff, transparent: true, opacity: 0.35 - i * 0.06, emissive: 0x22d3ee, emissiveIntensity: 0.5 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; s.add(ring); rings.push(ring);
+  }
+  [{ x: -3, z: -2, c: 0xeeeeee, label: 'Phone' }, { x: 3, z: -2, c: 0x44dd77, label: 'Router' }, { x: -3, z: 2, c: 0xff7e3e, label: 'HomeKit' }, { x: 3, z: 2, c: 0xffbb44, label: 'Remote' }, { x: 0, z: -3.5, c: 0x44ddee, label: 'Cloud' }].forEach(d => {
+    const mat = new THREE.MeshStandardMaterial({ color: d.c, metalness: 0.15, roughness: 0.4, emissive: d.c, emissiveIntensity: 0.15 });
+    s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.3, 0.55), mat), { position: new THREE.Vector3(d.x, 0, d.z) }));
+    const lGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(d.x, 0.12, d.z), new THREE.Vector3(0, 0.25, 0)]);
+    s.add(new THREE.Line(lGeo, new THREE.LineBasicMaterial({ color: d.c, transparent: true, opacity: 0.8 })));
+    const name = makeLabel(d.label, 0.55); name.position.set(d.x, 0.65, d.z); s.add(name);
+  });
+  const hubName = makeLabel('Opener', 0.55); hubName.position.set(0, 0.75, 0.4); s.add(hubName);
+  scenes.smartCanvas = { active: false };
+  let t = 0;
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.smartCanvas?.active) return;
+    t += 0.016;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    orbit.fit(4.2, 2.6, 1.5);
+    rings.forEach((ring, i) => { const sc = 1 + Math.sin(t * 2 - i * 0.5) * 0.08; ring.scale.set(sc, sc, sc); });
+    r.render(s, cam);
+  })();
+})();
+
+// Rolling Code Animation
+let codeCounter = 42857391;
+function initRollingCode() {
+  const rc = document.getElementById('remoteCode'), oc = document.getElementById('openerCode');
+  if (!rc) return;
+  const str = codeCounter.toString().padStart(8, '0');
+  rc.innerHTML = ''; oc.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    rc.innerHTML += `<div class="code-digit">${str[i]}</div>`;
+    oc.innerHTML += `<div class="code-digit">${str[i]}</div>`;
+  }
+}
+initRollingCode();
+
+function sendRollingCode() {
+  codeCounter++;
+  const str = codeCounter.toString().padStart(8, '0');
+  const rc = document.getElementById('remoteCode'), oc = document.getElementById('openerCode');
+  // Animate remote sending new code
+  rc.querySelectorAll('.code-digit').forEach((d, i) => {
+    setTimeout(() => { d.textContent = str[i]; d.classList.add('changing'); setTimeout(() => d.classList.remove('changing'), 300); }, i * 50);
+  });
+  // Opener matches
+  setTimeout(() => {
+    oc.querySelectorAll('.code-digit').forEach((d, i) => {
+      setTimeout(() => { d.textContent = str[i]; d.classList.add('changing'); setTimeout(() => d.classList.remove('changing'), 300); }, i * 50);
+    });
+    document.getElementById('codeStatus').className = 'code-status valid';
+    document.getElementById('codeStatus').textContent = '✓ New code matched. The door moves.';
+  }, 500);
+  playSound('click');
+}
+
+function replayAttack() {
+  const oldCode = (codeCounter - 3).toString().padStart(8, '0');
+  const rc = document.getElementById('remoteCode');
+  rc.querySelectorAll('.code-digit').forEach((d, i) => {
+    setTimeout(() => { d.textContent = oldCode[i]; d.classList.add('changing'); d.style.background = 'var(--danger)'; setTimeout(() => { d.classList.remove('changing'); d.style.background = ''; }, 300); }, i * 50);
+  });
+  setTimeout(() => {
+    document.getElementById('codeStatus').className = 'code-status invalid';
+    document.getElementById('codeStatus').textContent = '✗ Old code refused. It was already used.';
+  }, 500);
+}
+
+// ══════════════════════════════
+// SCENE 7: LED CUTAWAY
+// ══════════════════════════════
+let ledOn = false;
+(function() {
+  const c = document.getElementById('ledCanvas'), r = makeRenderer(c);
+  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  cam.position.set(2, 1.5, 3.4);
+  addLights(s); const orbit = orbitControls(cam, c, new THREE.Vector3(0.25, 0.85, 0), 0.15, 0.15);
+  // Interior light for bulb
+  const bulbPtLight = new THREE.PointLight(0xffeedd, 0.5, 6);
+  bulbPtLight.position.set(0, 0.8, 0); s.add(bulbPtLight);
+  addGrid(s, 2, -0.3);
+  // Bulb glass (half cut away)
+  const bulbGeo = new THREE.SphereGeometry(0.8, 24, 20, Math.PI, Math.PI);
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.05 });
+  s.add(mk(new THREE.Mesh(bulbGeo, bulbMat), { position: new THREE.Vector3(0, 1.2, 0) }));
+  // Base/screw
+  const basePts = []; for (let t = 0; t < Math.PI * 6; t += 0.2) basePts.push(new THREE.Vector3(Math.cos(t) * 0.35, -t * 0.03, Math.sin(t) * 0.35));
+  s.add(mk(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(basePts), 30, 0.02, 6, false), M.steel), { position: new THREE.Vector3(0, 0.3, 0) }));
+  s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.35, 0.5, 16), M.steel), { position: new THREE.Vector3(0, 0.15, 0) }));
+  // Heat sink
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI + (i / 4) * Math.PI; // back half only: the front is cut open
+    s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: 0.4, roughness: 0.35 })), { position: new THREE.Vector3(Math.cos(a) * 0.45, 0.7, Math.sin(a) * 0.45), rotation: { y: -a } }));
+  }
+  // LED chips, on their plate
+  s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 24), M.steel), { position: new THREE.Vector3(0, 1.1, 0) }));
+  const ledChips = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const chip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.08), new THREE.MeshStandardMaterial({ color: 0xffff00, emissive: 0xffaa00, emissiveIntensity: 0 }));
+    chip.position.set(Math.cos(a) * 0.28, 1.13, Math.sin(a) * 0.28);
+    s.add(chip); ledChips.push(chip);
+  }
+  // Driver PCB (the EMI source!)
+  const board = new THREE.MeshStandardMaterial({ color: 0x22aa55, roughness: 0.6, emissive: 0x118844, emissiveIntensity: 0.5 });
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.58, 0.04), board), { position: new THREE.Vector3(0, 0.74, 0) }));
+  // Parts on the board
+  s.add(mk(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.08), new THREE.MeshStandardMaterial({ color: 0x333338 })), { position: new THREE.Vector3(0.14, 0.88, 0.06) }));
+  s.add(mk(new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.035, 8, 16), M.copper), { position: new THREE.Vector3(-0.15, 0.86, 0.06) }));
+  s.add(mk(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 12), M.blue), { position: new THREE.Vector3(-0.1, 0.62, 0.09) }));
+  [['Power supply', 0.74, 0.31], ['LEDs', 1.13, 0.4]].forEach(([word, y, from]) => {
+    const name = makeLabel(word, 0.2); name.center.set(0, 0.5); name.position.set(0.78, y, 0.05); s.add(name);
+    s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(from, y, 0.05), new THREE.Vector3(0.78, y, 0.05)]), new THREE.LineBasicMaterial({ color: 0xffffff })));
+  });
+
+  // EMI radiation rings
+  const emiRings = [];
+  for (let i = 0; i < 6; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5 + i * 0.4, 0.008, 6, 24), new THREE.MeshStandardMaterial({ color: 0xff4444, transparent: true, opacity: 0, emissive: 0xff4444, emissiveIntensity: 0.5 }));
+    ring.position.y = 0.5; s.add(ring); emiRings.push(ring);
+  }
+  scenes.ledCanvas = { active: false };
+  let t = 0;
+  (function anim() {
+    requestAnimationFrame(anim);
+    if (!scenes.ledCanvas?.active) return;
+    t += 0.016;
+    const { w, h } = fitRenderer(r, c); cam.aspect = w / h; cam.updateProjectionMatrix();
+    orbit.fit(1.5, 1.25, 0.4);
+    ledChips.forEach(chip => { chip.material.emissiveIntensity = ledOn ? 0.8 + Math.sin(t * 100) * 0.2 : 0; });
+    emiRings.forEach((ring, i) => {
+      if (ledOn) {
+        const wave = Math.sin(t * 3 - i * 0.8);
+        ring.material.opacity = Math.max(0, wave * 0.3);
+        const sc = 1 + Math.sin(t * 2 - i * 0.5) * 0.15;
+        ring.scale.set(sc, sc, sc);
+        ring.rotation.x = Math.sin(t + i) * 0.3;
+        ring.rotation.z = Math.cos(t + i) * 0.3;
+      } else { ring.material.opacity = 0; }
+    });
+    r.render(s, cam);
+  })();
+})();
+function toggleLEDOn() { ledOn = !ledOn; }
+
+// ══════════════════════════════
+// OSCILLOSCOPE
+// ══════════════════════════════
+let scopeWatts = 0, scopeTime = 0;
+function drawScope() {
+  const canvas = document.getElementById('scopeCanvas');
+  if (!canvas || !canvas.closest('.section.visible')) { requestAnimationFrame(drawScope); return; }
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.min(rect.width - 32, 900);
+  canvas.height = 200;
+  const W = canvas.width, H = canvas.height;
+  scopeTime += 0.05;
+  ctx.fillStyle = '#080c08';
+  ctx.fillRect(0, 0, W, H);
+  // Grid
+  ctx.strokeStyle = '#1a3a1a'; ctx.lineWidth = 0.5;
+  for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.moveTo(i * W / 10, 0); ctx.lineTo(i * W / 10, H); ctx.stroke(); }
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, i * H / 5); ctx.lineTo(W, i * H / 5); ctx.stroke(); }
+  // Center line
+  ctx.strokeStyle = '#2a3a2a'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+
+  // Noise floor (LED interference)
+  const noiseAmp = Math.pow(Math.max(0, scopeWatts - 3) / 17, 1.5) * H * 0.45;
+  if (noiseAmp > 0) {
+    ctx.strokeStyle = 'rgba(255, 80, 80, 0.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const noise = (Math.random() - 0.5) * noiseAmp * 2;
+      const y = H / 2 + noise;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // The remote's signal
+  const sigAmp = H * 0.3;
+  ctx.strokeStyle = '#44eeff'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let x = 0; x < W; x++) {
+    const t = (x / W) * Math.PI * 8 + scopeTime;
+    // AM modulated signal
+    const carrier = Math.sin(t * 4) * Math.sin(t * 0.5);
+    const y = H / 2 - carrier * sigAmp;
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // How well the remote gets through. Picks the word only: it isn't a measured ratio.
+  const snr = Math.max(0, 24 - (scopeWatts - 3) * 2.5);
+  const snrEl = document.getElementById('scopeSNR');
+  if (snrEl) {
+    snrEl.textContent = snr > 15 ? 'Signal clear' : snr > 6 ? 'Signal weak' : 'Signal lost';
+    snrEl.style.color = snr > 15 ? 'var(--success)' : snr > 6 ? 'var(--warn)' : 'var(--danger)';
+  }
+  requestAnimationFrame(drawScope);
+}
+drawScope();
+
+function updateScope() {
+  scopeWatts = parseInt(document.getElementById('scopeWattSlider').value);
+  document.getElementById('scopeWattDisplay').textContent = scopeWatts === 0 ? 'none' : scopeWatts < 7 ? 'a little' : scopeWatts < 14 ? 'a lot' : 'very loud';
+  // Update EMI bar
+  const bar = document.getElementById('emiBar');
+  if (bar) bar.style.width = Math.max(5, scopeWatts * 4.5) + '%';
+}
+
+// ══════════════════════════════
+// BULB NOISE SELECTOR
+// ══════════════════════════════
+function selectBulb(el, noise) {
+  document.querySelectorAll('.bulb-demo').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const meter = document.getElementById('signalMeter');
+  const data = [['Full', '--success'], ['Shorter', '--accent2'], ['Short', '--accent'], ['Very short', '--danger']][noise];
+  meter.textContent = data[0];
+  meter.style.color = `var(${data[1]})`; meter.style.borderColor = `var(${data[1]})`;
+}
+
+// ══════════════════════════════
+// TROUBLESHOOTING FLOWCHART
+// ══════════════════════════════
+// `springs: true` puts the spring check first: a broken spring can look like any of these
+const SPRING_CHECK = 'First look at the springs without touching them. They sit above the door or along the tracks at the sides. If one has a gap or looks broken, stop and call a technician. Look at the cables on each side too. If one is loose, frayed or off, or the door hangs crooked, stop and call a technician. Don’t run the opener. Don’t pull the red handle. If the door is open, keep people, pets and cars out from under it, and don’t try to close it.';
+const flowData = [
+  { label: 'The door won’t open or close', springs: true, answers: [
+    ['The motor runs but the door doesn’t move', 'If the springs and cables look whole, the opener may have come loose from the door, or a gear inside may be worn. Your opener’s manual shows how to reconnect it. If that doesn’t fix it, call a technician.'],
+    ['Nothing happens and there is no motor sound', 'If the springs and cables look whole, check that the opener is plugged in. Then check the outlet, any GFCI reset button and the circuit breaker. Try the wall button. If the opener has power and still does nothing, call a technician.'],
+    ['The motor hums but doesn’t turn', 'Stop pressing the button. Unplug the opener if you can reach the plug safely, and call a technician. A spring may be broken, or a part inside the motor may have failed.']] },
+  { label: 'The door starts to move, then reverses', springs: true, answers: [
+    ['It reverses going down', 'If the springs and cables look whole, check the two safety sensors near the floor. Clear anything in the way, wipe the lenses and see that both lights are steady. If it still reverses, have a technician check the door and the opener’s settings.'],
+    ['It stops or reverses going up', 'A spring may be broken. Look for a gap in the coil above the door. If you have extension springs along the tracks, look for one that is broken, hanging or stretched unevenly. Don’t touch it, and do NOT try to open the door. Call a professional to replace it.']] },
+  { label: 'The remote doesn’t work', answers: [
+    ['None of the remotes work', 'Try the wall button. If the door doesn’t move with that either, go to “The door won’t open or close” above. If the wall button works, radio noise may be blocking the remotes. Turn off or take out the bulbs in the opener and test again. The Radio Noise section above explains why.'],
+    ['Only one remote doesn’t work', 'Replace its battery. Then program it again, following the opener’s manual. If it still doesn’t work, the remote may need replacing.']] },
+  { label: 'The door is noisy or grinding', springs: true, answers: [
+    ['', 'A loud bang can be a spring breaking. If the springs and cables look whole, note where the sound comes from and whether it squeals, grinds, rattles or pops, and tell the technician. Your door’s manual says which parts you can lubricate. Leave the springs, cables and tracks to a technician.']] },
+  { label: 'The Wi-Fi or phone app keeps disconnecting', answers: [
+    ['', 'Check that the Wi-Fi signal reaches the garage and that your opener supports the band you are using. Restart the router, then reconnect the opener as its manual shows.']] },
+];
+
+function buildFlowchart() {
+  const container = document.getElementById('flowchart');
+  if (!container) return;
+  container.innerHTML = '<div class="flow-list">' + flowData.map((q, i) =>
+    `<div><button class="flow-btn" aria-expanded="false" aria-controls="answer${i}" onclick="showAnswer(${i})">${q.label}</button>
+    <div class="flow-answer" id="answer${i}" hidden>${q.springs ? `<p class="stop">${SPRING_CHECK}</p>` : ''}${q.answers.map(([when, what]) => (when ? `<h4>${when}</h4>` : '') + `<p>${what}</p>`).join('')}</div></div>`).join('') + '</div>';
+}
+
+// One tap opens an answer right under its question and closes the others
+function showAnswer(i) {
+  document.querySelectorAll('.flow-btn').forEach((b, k) => {
+    const open = k === i && b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', open);
+    document.getElementById('answer' + k).hidden = !open;
+  });
+}
+
+buildFlowchart();
+
+// ══════════════════════════════
+// NAV ACTIVE STATE
+// ══════════════════════════════
+const navSections = document.querySelectorAll('.section[id]');
+const navLinks = document.querySelectorAll('.nav a');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  navSections.forEach(s => { if (window.scrollY >= s.offsetTop - 200) cur = s.id; });
+  navLinks.forEach(a => { a.classList.toggle('active', a.getAttribute('href') === '#' + cur); });
+}, { passive: true });
+
+// Init
+updateCalc();
+setTimeout(drawForceBalance, 100);
+// Activate chain drive scene
+if (driveScenes.chain) driveScenes.chain.active = true;
+</script>
+</body>
+</html>
