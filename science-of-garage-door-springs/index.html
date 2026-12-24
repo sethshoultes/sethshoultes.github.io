@@ -17,7 +17,7 @@
     --accent: #f59e0b;
     --accent2: #3b82f6;
     --text: #e8e8f0;
-    --text-dim: #8888a0;
+    --text-dim: #a8a8bd;
     --text-bright: #ffffff;
     --border: #2a2b38;
   }
@@ -100,7 +100,7 @@
     color: var(--text-dim);
     max-width: 520px;
     margin-top: 1.5rem;
-    font-weight: 300;
+    font-weight: 400;
     animation: fadeIn 1s ease 0.4s both;
   }
 
@@ -177,7 +177,7 @@
     font-size: 1.05rem;
     color: var(--text-dim);
     max-width: 650px;
-    font-weight: 300;
+    font-weight: 400;
   }
 
   /* === STATS GRID === */
@@ -238,11 +238,11 @@
   }
 
   .stat-desc {
-    font-size: 0.8rem;
+    font-size: 1rem;
     color: var(--text-dim);
     margin-top: 0.4rem;
-    font-weight: 300;
-    opacity: 0.7;
+    font-weight: 400;
+    opacity: 1;
   }
 
   /* === ENERGY COMPARISON === */
@@ -313,7 +313,8 @@
   }
 
   @media (max-width: 768px) {
-    .anatomy { grid-template-columns: 1fr; }
+    .anatomy { grid-template-columns: minmax(0, 1fr); }
+    .anatomy-visual svg { max-width: 100%; height: auto; }
   }
 
   .anatomy-visual {
@@ -362,9 +363,9 @@
   }
 
   .anatomy-text span {
-    font-size: 0.85rem;
+    font-size: 1rem;
     color: var(--text-dim);
-    font-weight: 300;
+    font-weight: 400;
   }
 
   /* === DANGER ZONE === */
@@ -388,7 +389,7 @@
 
   .danger-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
     gap: 1.5rem;
     margin-top: 2rem;
   }
@@ -419,9 +420,9 @@
   }
 
   .danger-card p {
-    font-size: 0.85rem;
+    font-size: 1rem;
     color: var(--text-dim);
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1.5;
   }
 
@@ -463,7 +464,7 @@
     width: 200px;
     height: 6px;
     border-radius: 3px;
-    background: var(--surface2);
+    background: #6b6b85;
     outline: none;
   }
 
@@ -499,7 +500,7 @@
   }
 
   .readout-label {
-    font-size: 0.7rem;
+    font-size: 0.85rem;
     color: var(--text-dim);
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -539,7 +540,7 @@
 
   .footer-cta p {
     color: var(--text-dim);
-    font-weight: 300;
+    font-weight: 400;
     font-size: 1.05rem;
     margin-bottom: 1.5rem;
   }
@@ -610,7 +611,12 @@
     height: 3px;
     background: linear-gradient(90deg, var(--danger), var(--accent));
     border-radius: 2px;
-    margin: 4rem auto;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 768px) {
+    .sim-controls { width: 100%; flex-direction: column; align-items: stretch; }
+    .sim-slider { width: 100%; }
   }
 </style>
 </head>
@@ -620,7 +626,7 @@
 <div class="hero">
   <div class="hero-badge"><span class="dot"></span> Educational Safety Presentation</div>
   <h1>THE SCIENCE OF<span>GARAGE DOOR SPRINGS</span></h1>
-  <p class="hero-sub">The most dangerous mechanical component hiding in every home — and the physics of why you should never touch one.</p>
+  <p class="hero-sub">What the spring above your garage door does, how long it lasts, and why working on it is a technician's job.</p>
 
   <svg class="spring-diagram" viewBox="0 0 700 120" xmlns="http://www.w3.org/2000/svg">
     <!-- Shaft -->
@@ -629,10 +635,10 @@
     <rect x="45" y="40" width="30" height="40" rx="4" fill="#333" stroke="#555" stroke-width="1.5"/>
     <rect x="625" y="40" width="30" height="40" rx="4" fill="#333" stroke="#555" stroke-width="1.5"/>
     <!-- Coil path -->
-    <path class="spring-coil" style="stroke-dasharray: 1000;"
+    <path class="spring-coil" pathLength="1000" style="stroke-dasharray: 1000;"
       d="M95,60 C100,20 110,20 115,60 C120,100 130,100 135,60 C140,20 150,20 155,60 C160,100 170,100 175,60 C180,20 190,20 195,60 C200,100 210,100 215,60 C220,20 230,20 235,60 C240,100 250,100 255,60 C260,20 270,20 275,60 C280,100 290,100 295,60 C300,20 310,20 315,60 C320,100 330,100 335,60 C340,20 350,20 355,60 C360,100 370,100 375,60 C380,20 390,20 395,60 C400,100 410,100 415,60 C420,20 430,20 435,60 C440,100 450,100 455,60 C460,20 470,20 475,60 C480,100 490,100 495,60 C500,20 510,20 515,60 C520,100 530,100 535,60 C540,20 550,20 555,60 C560,100 570,100 575,60 C580,20 590,20 595,60 C600,100 610,100 615,60"/>
     <!-- Glow -->
-    <path class="spring-coil" style="stroke-dasharray: 1000; stroke: rgba(255,68,0,0.15); stroke-width: 12; filter: blur(4px);"
+    <path class="spring-coil" pathLength="1000" style="stroke-dasharray: 1000; stroke: rgba(255,68,0,0.15); stroke-width: 12; filter: blur(4px);"
       d="M95,60 C100,20 110,20 115,60 C120,100 130,100 135,60 C140,20 150,20 155,60 C160,100 170,100 175,60 C180,20 190,20 195,60 C200,100 210,100 215,60 C220,20 230,20 235,60 C240,100 250,100 255,60 C260,20 270,20 275,60 C280,100 290,100 295,60 C300,20 310,20 315,60 C320,100 330,100 335,60 C340,20 350,20 355,60 C360,100 370,100 375,60 C380,20 390,20 395,60 C400,100 410,100 415,60 C420,20 430,20 435,60 C440,100 450,100 455,60 C460,20 470,20 475,60 C480,100 490,100 495,60 C500,20 510,20 515,60 C520,100 530,100 535,60 C540,20 550,20 555,60 C560,100 570,100 575,60 C580,20 590,20 595,60 C600,100 610,100 615,60"/>
   </svg>
 
@@ -642,24 +648,21 @@
   </div>
 </div>
 
-<div class="divider"></div>
-
 <!-- ====== HOW IT WORKS ====== -->
 <section>
   <div class="fade-up">
     <div class="section-label">01 — Mechanics</div>
     <h2 class="section-title">How Torsion Springs Work</h2>
     <p class="section-body">
-      A torsion spring is a tightly wound coil of hardened steel wire wrapped around a metal shaft mounted horizontally above your garage door opening. When the door closes, the spring is wound tighter by cables attached to drums at each end. This winding stores enormous rotational energy — energy that is released to lift the door back up.
+      A torsion spring is a tightly wound coil of hardened steel wire wrapped around a metal shaft mounted horizontally above your garage door opening. When the door closes, the spring is wound tighter by cables attached to drums at each end. Winding stores energy in the spring, and that energy lifts the door back up.
     </p>
   </div>
 
   <div class="anatomy fade-up">
     <div class="anatomy-visual">
-      <svg viewBox="0 0 320 280" width="320" height="280" xmlns="http://www.w3.org/2000/svg">
+      <svg role="img" aria-label="A garage door with its spring, shaft, cable drums, brackets and cables, numbered as in the list" viewBox="0 0 320 280" width="320" height="280" xmlns="http://www.w3.org/2000/svg">
         <!-- Wall / header -->
         <rect x="20" y="10" width="280" height="20" rx="3" fill="#443322" stroke="#665544" stroke-width="1"/>
-        <text x="160" y="24" text-anchor="middle" fill="#998877" font-size="10" font-family="JetBrains Mono, monospace">HEADER WALL</text>
 
         <!-- Shaft -->
         <line x1="40" y1="60" x2="280" y2="60" stroke="#666" stroke-width="4" stroke-linecap="round"/>
@@ -685,18 +688,15 @@
         <rect x="60" y="180" width="200" height="35" rx="2" fill="#bba" stroke="#998" stroke-width="1"/>
         <rect x="60" y="220" width="200" height="35" rx="2" fill="#bba" stroke="#998" stroke-width="1"/>
 
-        <!-- Labels with leader lines -->
-        <line x1="160" y1="42" x2="160" y2="15" stroke="#00e87b" stroke-width="0.8" stroke-dasharray="2 2"/>
-        <text x="160" y="43" text-anchor="middle" fill="#00e87b" font-size="8" font-family="JetBrains Mono, monospace">TORSION SPRING</text>
-
-        <text x="55" y="90" text-anchor="middle" fill="#f59e0b" font-size="7" font-family="JetBrains Mono, monospace">CABLE DRUM</text>
-        <text x="268" y="90" text-anchor="middle" fill="#f59e0b" font-size="7" font-family="JetBrains Mono, monospace">CABLE DRUM</text>
-
-        <text x="30" y="160" fill="#f59e0b" font-size="7" font-family="JetBrains Mono, monospace" writing-mode="vertical-rl" text-orientation="mixed" transform="rotate(180,30,160)">CABLE</text>
+        <!-- The list's numbers, on the parts -->
+        <text x="157" y="97" text-anchor="middle" fill="#f59e0b" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">01</text>
+        <text x="301" y="65" text-anchor="middle" fill="#f59e0b" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">02</text>
+        <text x="25" y="50" text-anchor="middle" fill="#f59e0b" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">03</text>
+        <text x="250" y="42" text-anchor="middle" fill="#f59e0b" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">04</text>
+        <text x="297" y="165" text-anchor="middle" fill="#f59e0b" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">05</text>
 
         <!-- Force arrow -->
         <path d="M160,260 L160,270 L150,265 M160,270 L170,265" stroke="#ff2a2a" stroke-width="1.5" fill="none"/>
-        <text x="160" y="278" text-anchor="middle" fill="#ff2a2a" font-size="7" font-family="JetBrains Mono, monospace">400 LB DOOR WEIGHT</text>
       </svg>
     </div>
 
@@ -705,7 +705,7 @@
         <div class="anatomy-num">01</div>
         <div class="anatomy-text">
           <strong>Torsion Spring</strong>
-          <span>Hardened steel wire (typically 0.225"–0.262" diameter) coiled 100–150 times around the shaft. This is where all the energy is stored.</span>
+          <span>Hardened steel wire coiled around the shaft. This is where the energy is stored.</span>
         </div>
       </li>
       <li>
@@ -726,7 +726,7 @@
         <div class="anatomy-num">04</div>
         <div class="anatomy-text">
           <strong>Mounting Brackets</strong>
-          <span>Bolted to the header wall, these anchor the spring under tremendous tension — each bolt holds back thousands of pounds of force.</span>
+          <span>Bolted to the header wall, these hold the spring in place while it's wound.</span>
         </div>
       </li>
       <li>
@@ -742,100 +742,20 @@
 
 <div class="divider"></div>
 
-<!-- ====== NUMBERS ====== -->
+<!-- ====== LIFESPAN ====== -->
 <section>
   <div class="fade-up">
-    <div class="section-label">02 — By the Numbers</div>
-    <h2 class="section-title">The Forces Involved</h2>
-    <p class="section-body">These numbers might look dry on paper — but each one represents a force capable of serious destruction.</p>
+    <div class="section-label">02 — Lifespan</div>
+    <h2 class="section-title">How Long a Spring Lasts</h2>
+    <p class="section-body">The more often you use the door, the sooner its spring wears out.</p>
   </div>
 
-  <div class="stats-grid fade-up">
-    <div class="stat-card">
-      <div class="stat-value">28–33<span class="unit">turns</span></div>
-      <div class="stat-label">Full Wind Cycles</div>
-      <div class="stat-desc">Each turn adds ~800 ft-lbs of stored torque to the system</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value">200,000<span class="unit">PSI</span></div>
-      <div class="stat-label">Wire Stress at Full Wind</div>
-      <div class="stat-desc">Near the yield strength of the steel — the breaking point</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value">~300<span class="unit">RPM</span></div>
-      <div class="stat-label">Shaft Spin on Break</div>
-      <div class="stat-desc">The shaft spins instantly when a spring snaps</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value">100+<span class="unit">mph</span></div>
-      <div class="stat-label">Broken Wire Speed</div>
-      <div class="stat-desc">Broken ends whip outward at lethal velocity</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value">150–400<span class="unit">lbs</span></div>
-      <div class="stat-label">Door Weight</div>
-      <div class="stat-desc">A standard 2-car insulated door weighs 250–400 lbs</div>
-    </div>
+  <div class="stats-grid fade-up" style="max-width: 650px;">
     <div class="stat-card">
       <div class="stat-value">10,000<span class="unit">cycles</span></div>
-      <div class="stat-label">Standard Lifespan</div>
-      <div class="stat-desc">At 4 cycles/day, that's roughly 7 years before failure risk spikes</div>
+      <div class="stat-label">What Most Springs Are Designed For</div>
+      <div class="stat-desc">One cycle is the door going up and down once. Source: <a href="https://www.clopaydoor.com/blog/post/blog/2021/03/05/do-i-have-a-broken-garage-door-spring" target="_blank" rel="noopener" style="color: var(--accent);">Clopay's guide to broken springs</a>.</div>
     </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- ====== ENERGY COMPARISON ====== -->
-<section>
-  <div class="fade-up">
-    <div class="section-label">03 — Perspective</div>
-    <h2 class="section-title">Stored Energy Compared</h2>
-    <p class="section-body">To understand just how much energy is in a wound torsion spring, compare it to things that move fast and hit hard.</p>
-  </div>
-
-  <div class="energy-section fade-up">
-    <div class="energy-bar-group">
-      <div class="energy-bar-row">
-        <div class="energy-bar-label">
-          <span class="name">⚾ Major League Fastball</span>
-          <span class="val">~120 J</span>
-        </div>
-        <div class="energy-bar-track">
-          <div class="energy-bar-fill bar-baseball" data-width="40"></div>
-        </div>
-      </div>
-      <div class="energy-bar-row">
-        <div class="energy-bar-label">
-          <span class="name">🎳 Bowling Ball (20 mph)</span>
-          <span class="val">~165 J</span>
-        </div>
-        <div class="energy-bar-track">
-          <div class="energy-bar-fill bar-bowling" data-width="55"></div>
-        </div>
-      </div>
-      <div class="energy-bar-row">
-        <div class="energy-bar-label">
-          <span class="name">🔩 Garage Door Torsion Spring</span>
-          <span class="val">~200–300 J</span>
-        </div>
-        <div class="energy-bar-track">
-          <div class="energy-bar-fill bar-spring" data-width="85"></div>
-        </div>
-      </div>
-      <div class="energy-bar-row">
-        <div class="energy-bar-label">
-          <span class="name">🔫 9mm Handgun Round</span>
-          <span class="val">~500 J</span>
-        </div>
-        <div class="energy-bar-track">
-          <div class="energy-bar-fill bar-bullet" data-width="100"></div>
-        </div>
-      </div>
-    </div>
-    <p style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-dim); font-weight: 300;">
-      A wound garage door spring stores more energy than a professional pitcher's fastball or a rolling bowling ball. The difference is that all of this energy can be released in a fraction of a second.
-    </p>
   </div>
 </section>
 
@@ -844,16 +764,16 @@
 <!-- ====== INTERACTIVE WINDING SIM ====== -->
 <section>
   <div class="fade-up">
-    <div class="section-label">04 — Interactive</div>
+    <div class="section-label">03 — Interactive</div>
     <h2 class="section-title">Winding Simulation</h2>
-    <p class="section-body">Drag the slider to wind the spring and watch the forces build. Notice how stress accelerates non-linearly as you approach maximum wind.</p>
+    <p class="section-body">Drag the slider to wind the spring and watch it tighten and change color. Each extra turn adds to the force the spring is holding. That force is why winding one is a technician's job.</p>
   </div>
 
   <div class="sim-container fade-up">
     <div class="sim-header">
       <h3 style="font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--text-bright); letter-spacing: 0.03em;">Spring Winding Simulator</h3>
       <div class="sim-controls">
-        <label>Turns: <strong id="turnDisplay" style="color: var(--accent);">0</strong> / 33</label>
+        <label for="windSlider">Wound: <strong id="turnDisplay" style="color: var(--accent);">0%</strong></label>
         <input type="range" class="sim-slider" id="windSlider" min="0" max="33" value="0" step="1">
       </div>
     </div>
@@ -870,20 +790,8 @@
 
     <div class="sim-readout">
       <div class="readout-item">
-        <div class="readout-value" id="readTorque">0</div>
-        <div class="readout-label">Torque (ft-lbs)</div>
-      </div>
-      <div class="readout-item">
-        <div class="readout-value" id="readEnergy">0</div>
-        <div class="readout-label">Stored Energy (J)</div>
-      </div>
-      <div class="readout-item">
-        <div class="readout-value" id="readPSI">0</div>
-        <div class="readout-label">Wire Stress (ksi)</div>
-      </div>
-      <div class="readout-item">
         <div class="readout-value" id="readDanger" style="color: var(--energy);">LOW</div>
-        <div class="readout-label">Danger Level</div>
+        <div class="readout-label">Force the Spring Is Holding</div>
       </div>
     </div>
   </div>
@@ -894,35 +802,35 @@
 <!-- ====== DANGER ZONE ====== -->
 <section>
   <div class="fade-up">
-    <div class="section-label" style="color: var(--danger);">05 — Danger Zone</div>
-    <h2 class="section-title">How Springs Kill and Maim</h2>
-    <p class="section-body">Garage door spring injuries send thousands of people to the emergency room every year. Here's exactly what happens when things go wrong.</p>
+    <div class="section-label" style="color: var(--danger);">04 — Safety</div>
+    <h2 class="section-title">How a Spring Can Hurt Someone</h2>
+    <p class="section-body">A wound spring holds a lot of force. Here are four ways that can go wrong.</p>
   </div>
 
   <div class="danger-zone fade-up">
-    <h3 style="font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--danger); margin-bottom: 0.5rem;">Failure Scenarios</h3>
-    <p style="color: var(--text-dim); font-size: 0.9rem; font-weight: 300;">Every one of these has caused real injuries — many of them life-altering.</p>
+    <h3 style="font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--danger); margin-bottom: 0.5rem;">What Can Go Wrong</h3>
+    <p style="color: var(--text-dim); font-size: 1rem; font-weight: 400;">Every one of these is a reason to leave the spring to a trained technician.</p>
 
     <div class="danger-grid">
       <div class="danger-card">
         <div class="icon">💥</div>
         <h4>Spring Snap</h4>
-        <p>When a spring breaks, the stored energy releases instantly. Broken wire ends whip outward at 100+ mph — fast enough to embed in drywall, shatter car windshields, or crack skulls. The bang is as loud as a gunshot.</p>
+        <p>The wire breaks while it's under tension, and the broken ends can whip outward.</p>
       </div>
       <div class="danger-card">
         <div class="icon">🔧</div>
         <h4>Winding Bar Slip</h4>
-        <p>Professionals use steel winding bars inserted into the spring cone. If a bar slips during winding, it becomes a high-speed projectile powered by 30+ turns of stored energy — commonly causing shattered wrists and forearms.</p>
+        <p>The steel bar used to wind the spring slips, and the spring's force throws it.</p>
       </div>
       <div class="danger-card">
         <div class="icon">⬇️</div>
         <h4>Uncontrolled Door Drop</h4>
-        <p>A broken spring means nothing is counterbalancing the door's weight. A 300+ lb door in free fall generates enough force to crush bone, pin a person to the ground, or total a car underneath it.</p>
+        <p>With no spring to balance its weight, the door can fall.</p>
       </div>
       <div class="danger-card">
         <div class="icon">🌀</div>
         <h4>Shaft Spin</h4>
-        <p>The shaft spins at ~300 RPM the instant a spring breaks. Anything in contact — fingers, clothing, hair — gets caught and wound in before you can react. Degloving injuries and amputations are documented outcomes.</p>
+        <p>The shaft spins suddenly and can catch fingers, clothing or hair.</p>
       </div>
     </div>
   </div>
@@ -932,13 +840,8 @@
 
 <!-- ====== CTA ====== -->
 <div class="footer-cta fade-up">
-  <div class="cta-title">Always Hire a Professional</div>
-  <p>Garage door spring replacement is one of the few home repairs where DIY is genuinely not worth the risk. The tools are specialized, the forces are extreme, and the margin for error is zero.</p>
-  <div class="cta-price">
-    <span class="amount">$150–$300</span>
-    <span class="label">avg. professional replacement</span>
-  </div>
-  <p class="vs-text">vs. $5,000–$50,000+ in medical bills from a spring injury</p>
+  <div class="cta-title">A Job for a Pro</div>
+  <p>The tools are specialized, and the spring is under tension while it's being worked on. This is one of the few home repairs where doing it yourself isn't worth the risk. Ask for the price before any work begins.</p>
 </div>
 
 <script>
@@ -947,12 +850,6 @@
     entries.forEach(e => {
       if (e.isIntersecting) {
         e.target.classList.add('visible');
-
-        // Animate energy bars inside this element
-        e.target.querySelectorAll('.energy-bar-fill').forEach(bar => {
-          const w = bar.getAttribute('data-width');
-          setTimeout(() => { bar.style.width = w + '%'; }, 200);
-        });
       }
     });
   }, { threshold: 0.15 });
@@ -962,9 +859,6 @@
   // === Winding Simulator ===
   const slider = document.getElementById('windSlider');
   const turnDisplay = document.getElementById('turnDisplay');
-  const readTorque = document.getElementById('readTorque');
-  const readEnergy = document.getElementById('readEnergy');
-  const readPSI = document.getElementById('readPSI');
   const readDanger = document.getElementById('readDanger');
   const simCoilPath = document.getElementById('simCoilPath');
   const simGlow = document.getElementById('simGlow');
@@ -973,29 +867,17 @@
     const turns = parseInt(slider.value);
     const t = turns / 33;
 
-    turnDisplay.textContent = turns;
+    turnDisplay.textContent = Math.round(t * 100) + '%';
 
-    // Non-linear force buildup
-    const torque = Math.round(turns * 800 * (1 + t * 0.4));
-    const energy = Math.round(t * t * 300);
-    const psi = Math.round(t * 210);
-
-    readTorque.textContent = torque.toLocaleString();
-    readEnergy.textContent = energy;
-    readPSI.textContent = psi;
-
-    // Danger level
+    // How much force it holds, in words: no figure without a source (client-brain#2518)
     let danger, dangerColor;
     if (t < 0.25) { danger = 'LOW'; dangerColor = 'var(--energy)'; }
-    else if (t < 0.5) { danger = 'MODERATE'; dangerColor = 'var(--accent)'; }
+    else if (t < 0.5) { danger = 'RISING'; dangerColor = 'var(--accent)'; }
     else if (t < 0.75) { danger = 'HIGH'; dangerColor = '#ff8800'; }
-    else if (t < 0.95) { danger = 'EXTREME'; dangerColor = 'var(--danger)'; }
-    else { danger = '☠ CRITICAL'; dangerColor = '#ff0040'; }
+    else if (t < 0.95) { danger = 'VERY HIGH'; dangerColor = 'var(--danger)'; }
+    else { danger = 'HIGHEST'; dangerColor = '#ff0040'; }
     readDanger.textContent = danger;
     readDanger.style.color = dangerColor;
-    readTorque.style.color = dangerColor;
-    readEnergy.style.color = dangerColor;
-    readPSI.style.color = dangerColor;
 
     // Update spring coil visualization — tighter coils as turns increase
     const coilCount = 15;
