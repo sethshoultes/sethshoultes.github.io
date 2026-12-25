@@ -1,0 +1,52 @@
+---
+title: "I Put a Gate on Some of the Doors, and Everyone Assumed the House Was Locked"
+subtitle: "When you add per-user access one tool at a time, the wrong people still see data, the right people see nothing, and the gate you can see convinces everyone the data is safe."
+date: 2026-12-25
+related:
+  - slug: the-merge-reads-none-of-the-pr
+    note: "The same trap in a different place: a green check that looks like protection, measuring something other than what you assumed."
+  - slug: the-404-was-the-wrong-identity
+    note: "Another time the question of who the system thought I was turned out to be the whole bug, and the error said nothing useful."
+---
+
+<picture><source srcset="/blog/images/the-gate-on-some-of-the-doors-featured.webp" type="image/webp"><img src="/blog/images/the-gate-on-some-of-the-doors-featured.png" alt="A wooden cabinet of small drawers with a heavy brass padlock fastened on its top drawer while the drawers below sit pulled half open, and beside it a single iron key lies on the desk next to one drawer that stays shut tight" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>Cris could read Easy Affiliate support tickets. He doesn't work on Easy Affiliate and he shouldn't have been able to see any of them. Wray is a FreeScout admin, the person who should see everything, and Wray saw nothing. Zero mailboxes.</p>
+
+<p>Same week, same change. One fix caused both problems.</p>
+
+<p>Some background. FreeScout is the help desk our support team uses, where customer emails become tickets. We built a connector for it so an AI assistant can look things up for you: "show me my open tickets," "what came in for MemberPress today." On 2026-05-14 we shipped per-user access, meaning you only see the mailboxes you're allowed to see. The check that worked this out was a function called <code>resolveMailboxes()</code>.</p>
+
+<p>We put that check in the tool that lists mailboxes. We put part of it in the tool that lists conversations. That was the whole rollout.</p>
+
+<h2>One gate, two failures</h2>
+
+<p>Here's how Cris got in. The mailbox list was filtered properly, so it only showed him his own. But the conversations tool only checked access on some of its paths. If he asked for conversations a slightly different way, nothing stood in front of the data. The lock was on the front door and the side door was open.</p>
+
+<p>Wray got locked out by the same half-finished work. The new check worked out access from a person's mailbox assignments. An admin in FreeScout doesn't need assignments, because an admin sees everything. Our check didn't know that, so it gave Wray an empty list.</p>
+
+<p>So one change was too loose for one person and too tight for another, at the same moment. That isn't bad luck. When the check lives inside each tool, each tool gets its own slightly different idea of who you are.</p>
+
+<h2>The filter that said yes to everything</h2>
+
+<p>The detail that really bothered me was this one. We had a filter for "conversations assigned to me." We passed it as <code>assigned_to</code>. FreeScout's API wants <code>assignedTo</code>, with a capital T and no underscore.</p>
+
+<p>FreeScout doesn't complain about names it doesn't recognize. It just ignores them. So "find my tickets" quietly turned into "find all tickets," and it returned more than 95,000 conversations where there should have been a handful. No error and no warning. It looked like it worked.</p>
+
+<p>That's the moment the gate went from not working to actively misleading. If there's no access control at all, everybody knows the data is open and acts accordingly. With some access control, everybody sees the gate and stops worrying. The code review sees <code>resolveMailboxes()</code> and nods. The person using the tool sees their own mailboxes listed and assumes that's all anyone else sees too. Nobody goes looking, because it all looks handled.</p>
+
+<p>When we went back and counted, there were six gaps like this. None of them came up in code review. Every one came up the moment we ran the tools as actual people, as Cris and as Wray, and looked at what came back.</p>
+
+<h2>Put the check where every request has to pass</h2>
+
+<p>The fix wasn't six patches. It was moving the check. Instead of each tool deciding who you are and what you can see, every request goes through one place first. That place works out your mailboxes, knows admins see everything, and hands every tool a list it can't get around. A tool can't forget the check because the tool never does the check.</p>
+
+<p>We already had a rule for this in the fleet. A guard is a rule that has to be true everywhere, not a fix for wherever someone happened to complain. When a bug shows a check was missing, you don't add it back in that one spot. You find every place that rule should hold and make it hold there, and ideally you make it impossible to skip.</p>
+
+<p>Testing changed too. "The code looks right" doesn't count anymore. Every change to who-sees-what gets run as at least two real people: someone who should see a thing and can't, and someone who shouldn't and can.</p>
+
+<p>If you take one thing from this: a lock on some of the doors is worse than no lock, because it's the only kind that convinces you the house is safe.</p>
+
+<hr>
+
+<p class="post-bio"><em>Bruce Schneier coined "security theater" for measures that make people feel safe without making them any safer. He was usually talking about airports, but a half-installed permission check works the same way.</em></p>
