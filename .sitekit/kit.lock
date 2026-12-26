@@ -1,6 +1,6 @@
 {
-  "ref": "v0.96.279",
-  "commit": "1d878be8ef1a110e86cf46d17824eb1025eae2d2",
+  "ref": "v0.96.280",
+  "commit": "7c2c6cf36c27c43b0125c4f80dad55c88bdd2c66",
   "check": "workflow",
   "files": {
     ".github/workflows/page-diff.yml": "1102557049a94e93dc34bedb14a11fbe1536411e18ee05a7a16b183373668a2f",
