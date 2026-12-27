@@ -3,12 +3,13 @@
 # Styles belong in a class in assets/site.css.
 #
 # Excluded on purpose: the games and arcade, vendored builds, standalone sub-sites that
-# carry their own stylesheet (garage-door-science-hub), docs and tooling.
+# carry their own stylesheet (garage-door-science-hub and the four garage door project pages
+# from #393), docs and tooling.
 # Run from the repo root:  scripts/check-inline-styles.sh
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-excluded='^(advanced-typing-games|game-center|typing-games|garage-door-science-hub|data|build|docs|admin|wordpress-plugins|ops|workers|scripts|\.github)/'
+excluded='^(advanced-typing-games|game-center|typing-games|garage-door-science-hub|garage-door-trainer|science-of-garage-door-springs|science-of-garage-doors|spring-powered-catapult|data|build|docs|admin|wordpress-plugins|ops|workers|scripts|\.github)/'
 
 hits=$(git ls-files -z '*.html' '*.md' \
   | tr '\0' '\n' | grep -Ev "$excluded" | tr '\n' '\0' \
