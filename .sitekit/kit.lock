@@ -1,11 +1,8 @@
 {
   "ref": "v0.96.281",
   "commit": "215376819e2e76cac0f62c63c19a4afd53445053",
-  "check": "workflow",
+  "check": "central",
   "files": {
-    ".github/workflows/page-diff.yml": "1102557049a94e93dc34bedb14a11fbe1536411e18ee05a7a16b183373668a2f",
-    ".github/workflows/site-check.yml": "76a017822abb7e31e3f501b700c07df4089b058773a00253498b1fbc23943fdd",
-    ".github/workflows/site-memory.yml": "e02116fd8e60b11c80bc8970ebbec17c3b4531c24171032dc6016fd17b4ea680",
     ".sitekit/AGENTS.md": "addb49f37cff9af1393e286875bdc2492c1f49e124d276fade1346d7dcfc5d3a",
     ".sitekit/catalog.json": "0890a3b4cb1c4c8d1201c8beba0e12660fb838d6ba4275bf1956e82d10fb3aa6",
     ".sitekit/chain.js": "6c997bba982c441f872845d8c3dcde9d51b2f232422c32493c489f341e734fb8",
