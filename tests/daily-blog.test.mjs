@@ -328,3 +328,17 @@ test('the draft and the idea are told never to name a colleague or an internal t
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the public publish commit holds no word of the idea, which comes from private notes (#402)', () => {
+  const driver = `
+import importlib.util
+spec = importlib.util.spec_from_file_location("db", "scripts/daily_blog.py")
+db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
+print(db.publish_message("A title", "seth", "gpt-image"), end="")
+`;
+  const r = spawnSync('python3', ['-I', '-c', driver], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, "Publish 'A title'\n\nVoice: seth\nImage: gpt-image\n");
+  const made = readFileSync('scripts/daily_blog.py', 'utf8').match(/^ *commit_msg = .*$/gm).map((l) => l.trim());
+  assert.deepEqual(made, ['commit_msg = publish_message(title or slug, voice, image_by)']);
+});

@@ -394,6 +394,12 @@ def corpus_index(limit: int = 25) -> str:
     return "\n".join(lines)
 
 
+def publish_message(title: str, voice: str, image_by: str) -> str:
+    """The publish commit's message. This repo is public and an idea's claim comes from private notes, so no word of it
+    goes in here (#402)."""
+    return f"Publish '{title}'\n\nVoice: {voice}\nImage: {image_by}\n"
+
+
 def recent_commits(n: int = 15) -> str:
     """Recent commits, EXCLUDING the bot's own `Publish '...'` commits.
 
@@ -876,7 +882,7 @@ def main() -> int:
     fm_match = re.search(r'^title:\s*"([^"]+)"', post_text, re.MULTILINE)
     if fm_match:
         title = fm_match.group(1)
-    commit_msg = f"Publish '{title or slug}'\n\nVoice: {voice}\nIdea: {idea.get('claim', '')[:120]}\nImage: {image_by}\n"
+    commit_msg = publish_message(title or slug, voice, image_by)
 
     paths = [str(post_path), str(image_path), str(IMAGES_JSON), str(VOICES_FILE)]
     webp_path = image_path.with_suffix(".webp")
