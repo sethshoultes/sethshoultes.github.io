@@ -294,3 +294,51 @@ print(json.dumps({"instruction": seen[0], "prompt": prompt}))
   assert.doesNotMatch(instruction, /bearing a (checklist|paragraph)|reading ['"]?[A-Z]/, 'a sample subject shows writing');
   assert.ok(prompt.startsWith('A brass key on a wooden shelf. '), prompt);
 });
+
+// #402: no colleague's name and no internal tool's product name, whatever the idea's notes say.
+const PROMPTS = `
+import importlib.util, json, sys
+from datetime import date
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("db", "scripts/daily_blog.py")
+db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
+db.BRAND_RULES = Path(sys.argv[1])
+seen = []
+def ask(prompt, system=None):
+    seen.append({"prompt": prompt, "system": system or ""}); return "slug: a\\nclaim: b\\nnotes: c"
+db.ask_claude = ask
+db.draft_post({"slug": "a", "claim": "b", "notes": "Pat could read the tickets in HelpBox."}, "seth", date(2026, 12, 28))
+db.generate_idea_from_repo()
+print(json.dumps({"seen": seen, "rule": db.NO_NAMES}))
+`;
+
+test('the draft and the idea are told never to name a colleague or an internal tool, and the draft hears it last', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'daily-blog-'));
+  try {
+    const brand = join(dir, 'brand.md');
+    writeFileSync(brand, 'Write for a human.');
+    const r = spawnSync('python3', ['-I', '-c', PROMPTS, brand], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir } });
+    assert.equal(r.status, 0, r.stderr);
+    const { seen: [draft, idea], rule } = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.match(rule, /NEVER write the real name of anyone who works with Seth.*NEVER the product name of a tool.*even when the notes/s);
+    assert.match(rule, /"Employee 1".*"our email support tool"/s);
+    assert.ok(draft.system.includes(rule) && idea.system.includes(rule), 'in both system prompts');
+    assert.ok(draft.prompt.indexOf(rule) > draft.prompt.indexOf('HelpBox'), 'and after the notes in the draft prompt');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the public publish commit holds no word of the idea, which comes from private notes (#402)', () => {
+  const driver = `
+import importlib.util
+spec = importlib.util.spec_from_file_location("db", "scripts/daily_blog.py")
+db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
+print(db.publish_message("A title", "seth", "gpt-image"), end="")
+`;
+  const r = spawnSync('python3', ['-I', '-c', driver], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, "Publish 'A title'\n\nVoice: seth\nImage: gpt-image\n");
+  const made = readFileSync('scripts/daily_blog.py', 'utf8').match(/^ *commit_msg = .*$/gm).map((l) => l.trim());
+  assert.deepEqual(made, ['commit_msg = publish_message(title or slug, voice, image_by)']);
+});

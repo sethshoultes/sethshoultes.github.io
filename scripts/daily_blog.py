@@ -239,6 +239,17 @@ def record_voice_use(voices_state: dict, voice: str, slug: str) -> dict:
 
 # ----- claude -p / openai -------------------------------------------------------
 
+# Seth, 2026-12-28 (#402): a post named two colleagues and the help desk they work in. In every text prompt, and once more
+# at the end of the draft's, because the notes and the tone reference it is given can hold such names.
+NO_NAMES = (
+    "NEVER write the real name of anyone who works with Seth, first name or last, and NEVER the product name of a tool "
+    "used inside the company, such as a help desk, a chat or a CRM. This holds even when the notes, the commits or an "
+    "earlier post name them, and for the title, the subtitle and links too. Write \"Employee 1\" and \"Employee 2\", and "
+    "say what the tool is: \"our email support tool\". Seth himself, public figures, the company's own products and the "
+    "AI tools a post teaches may be named."
+)
+
+
 def house_style() -> str:
     """The brand rules and the site's own positioning, as a system-prompt block."""
     parts = []
@@ -248,7 +259,8 @@ def house_style() -> str:
             raise RuntimeError(f"house style file missing: {path}")
         parts.append(f"## {label}\n\n{path.read_text(encoding='utf-8').strip()}")
     return ("Everything you write is held to this house style. The voice below it sets who is "
-            "speaking; these set how, and who the writing serves.\n\n" + "\n\n".join(parts))
+            "speaking; these set how, and who the writing serves.\n\n" + "\n\n".join(parts)
+            + "\n\n## NAMES\n\n" + NO_NAMES)
 
 
 def account_name(account: str) -> str:
@@ -380,6 +392,12 @@ def corpus_index(limit: int = 25) -> str:
             line += f" — {meta['subtitle']}"
         lines.append(line)
     return "\n".join(lines)
+
+
+def publish_message(title: str, voice: str, image_by: str) -> str:
+    """The publish commit's message. This repo is public and an idea's claim comes from private notes, so no word of it
+    goes in here (#402)."""
+    return f"Publish '{title}'\n\nVoice: {voice}\nImage: {image_by}\n"
 
 
 def recent_commits(n: int = 15) -> str:
@@ -515,7 +533,9 @@ def draft_post(idea: dict, voice: str, today: date) -> str:
         "and writes here when the building produces something worth saying.\"\n\n"
         "Pick A or B based on what the post needs and your voice's instincts. Do not pick A and B together.\n\n"
         "CRITICAL: Every opening tag is exactly <tagname>. Never write <<tagname or <<tt or any "
-        "doubled-prefix variant. The validator blocks the commit if you do. Output the file. Nothing else."
+        "doubled-prefix variant. The validator blocks the commit if you do.\n\n"
+        f"NAMES: {NO_NAMES}\n\n"
+        "Output the file. Nothing else."
     )
 
     return ask_claude(user, system=system_prompt)
@@ -862,7 +882,7 @@ def main() -> int:
     fm_match = re.search(r'^title:\s*"([^"]+)"', post_text, re.MULTILINE)
     if fm_match:
         title = fm_match.group(1)
-    commit_msg = f"Publish '{title or slug}'\n\nVoice: {voice}\nIdea: {idea.get('claim', '')[:120]}\nImage: {image_by}\n"
+    commit_msg = publish_message(title or slug, voice, image_by)
 
     paths = [str(post_path), str(image_path), str(IMAGES_JSON), str(VOICES_FILE)]
     webp_path = image_path.with_suffix(".webp")
