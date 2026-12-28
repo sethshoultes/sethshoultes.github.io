@@ -11,31 +11,31 @@ related:
 
 <picture><source srcset="/blog/images/the-gate-on-some-of-the-doors-featured.webp" type="image/webp"><img src="/blog/images/the-gate-on-some-of-the-doors-featured.png" alt="A wooden cabinet of small drawers with a heavy brass padlock fastened on its top drawer while the drawers below sit pulled half open, and beside it a single iron key lies on the desk next to one drawer that stays shut tight" width="1536" height="1024" class="post-img post-img-lead" /></picture>
 
-<p>Cris could read Easy Affiliate support tickets. He doesn't work on Easy Affiliate and he shouldn't have been able to see any of them. Wray is a FreeScout admin, the person who should see everything, and Wray saw nothing. Zero mailboxes.</p>
+<p>Employee 1 could read Easy Affiliate support tickets. He doesn't work on Easy Affiliate and he shouldn't have been able to see any of them. Employee 2 is an admin of our email support tool, the person who should see everything, and Employee 2 saw nothing. Zero mailboxes.</p>
 
 <p>Same week, same change. One fix caused both problems.</p>
 
-<p>Some background. FreeScout is the help desk our support team uses, where customer emails become tickets. We built a connector for it so an AI assistant can look things up for you: "show me my open tickets," "what came in for MemberPress today." On 2026-05-14 we shipped per-user access, meaning you only see the mailboxes you're allowed to see. The check that worked this out was a function called <code>resolveMailboxes()</code>.</p>
+<p>Some background. Our email support tool is the help desk our support team uses, where customer emails become tickets. We built a connector for it so an AI assistant can look things up for you: "show me my open tickets," "what came in for MemberPress today." On 2026-05-14 we shipped per-user access, meaning you only see the mailboxes you're allowed to see. The check that worked this out was a function called <code>resolveMailboxes()</code>.</p>
 
 <p>We put that check in the tool that lists mailboxes. We put part of it in the tool that lists conversations. That was the whole rollout.</p>
 
 <h2>One gate, two failures</h2>
 
-<p>Here's how Cris got in. The mailbox list was filtered properly, so it only showed him his own. But the conversations tool only checked access on some of its paths. If he asked for conversations a slightly different way, nothing stood in front of the data. The lock was on the front door and the side door was open.</p>
+<p>Here's how Employee 1 got in. The mailbox list was filtered properly, so it only showed him his own. But the conversations tool only checked access on some of its paths. If he asked for conversations a slightly different way, nothing stood in front of the data. The lock was on the front door and the side door was open.</p>
 
-<p>Wray got locked out by the same half-finished work. The new check worked out access from a person's mailbox assignments. An admin in FreeScout doesn't need assignments, because an admin sees everything. Our check didn't know that, so it gave Wray an empty list.</p>
+<p>Employee 2 got locked out by the same half-finished work. The new check worked out access from a person's mailbox assignments. An admin in the support tool doesn't need assignments, because an admin sees everything. Our check didn't know that, so it gave Employee 2 an empty list.</p>
 
 <p>So one change was too loose for one person and too tight for another, at the same moment. That isn't bad luck. When the check lives inside each tool, each tool gets its own slightly different idea of who you are.</p>
 
 <h2>The filter that said yes to everything</h2>
 
-<p>The detail that really bothered me was this one. We had a filter for "conversations assigned to me." We passed it as <code>assigned_to</code>. FreeScout's API wants <code>assignedTo</code>, with a capital T and no underscore.</p>
+<p>The detail that really bothered me was this one. We had a filter for "conversations assigned to me." We passed it as <code>assigned_to</code>. The support tool's API wants <code>assignedTo</code>, with a capital T and no underscore.</p>
 
-<p>FreeScout doesn't complain about names it doesn't recognize. It just ignores them. So "find my tickets" quietly turned into "find all tickets," and it returned more than 95,000 conversations where there should have been a handful. No error and no warning. It looked like it worked.</p>
+<p>The support tool doesn't complain about names it doesn't recognize. It just ignores them. So "find my tickets" quietly turned into "find all tickets," and it returned more than 95,000 conversations where there should have been a handful. No error and no warning. It looked like it worked.</p>
 
 <p>That's the moment the gate went from not working to actively misleading. If there's no access control at all, everybody knows the data is open and acts accordingly. With some access control, everybody sees the gate and stops worrying. The code review sees <code>resolveMailboxes()</code> and nods. The person using the tool sees their own mailboxes listed and assumes that's all anyone else sees too. Nobody goes looking, because it all looks handled.</p>
 
-<p>When we went back and counted, there were six gaps like this. None of them came up in code review. Every one came up the moment we ran the tools as actual people, as Cris and as Wray, and looked at what came back.</p>
+<p>When we went back and counted, there were six gaps like this. None of them came up in code review. Every one came up the moment we ran the tools as actual people, as Employee 1 and as Employee 2, and looked at what came back.</p>
 
 <h2>Put the check where every request has to pass</h2>
 
