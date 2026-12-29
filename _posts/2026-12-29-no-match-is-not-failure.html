@@ -1,0 +1,60 @@
+---
+title: "My Retry Loop Died the First Time It Had Something to Retry"
+subtitle: "grep exits 1 when it finds nothing, so under set -e and pipefail an ordinary 'no' kills the whole script, including the loop that was waiting for that exact no."
+date: 2026-12-29
+related:
+  - slug: it-doesnt-work-is-the-claim-that-ages-worst
+    note: "Another empty result that is really a claim about the search, and what goes wrong when you treat it as the final word."
+  - slug: the-trap-that-waited-forever
+    note: "Another shell default that does something other than what the script's author assumed, quietly, inside a workflow."
+  - slug: the-fallback-that-rescues
+    note: "The same 'no match' from the other side: there it's an answer worth acting on. Here the shell treated it as a crash."
+---
+
+<picture><source srcset="/blog/images/no-match-is-not-failure-featured.webp" type="image/webp"><img src="/blog/images/no-match-is-not-failure-featured.png" alt="An empty wire egg basket sitting on a kitchen counter beside an hourglass, while a mousetrap set directly beneath the hourglass has already snapped shut on its wooden base, the sand still frozen mid-pour in the upper bulb" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>I had a retry loop in a GitHub Actions job. Its whole purpose was to wait. It asked a server for a response, checked whether a certain header had shown up yet, and if not, it slept and asked again.</p>
+
+<p>It never asked again. The first time the header wasn't there, the job died with a red X and no error message. The loop was built for exactly that case, and that case killed it.</p>
+
+<h2>Walking it backwards</h2>
+
+<p>Here's the line that did it:</p>
+
+<p><code>ctype=$(grep -i '^content-type:' &lt;&lt;&lt;"$response" | tail -n1)</code></p>
+
+<p>That says: search the response for a line starting with "content-type," take the last match, and store it. If nothing matches, you'd expect <code>ctype</code> to come back empty, the loop to notice, and the loop to try again.</p>
+
+<p>The first thing you need to know is that grep reports with a number, called its exit code. A 0 means it found a match. A 1 means it looked and found nothing. A 2 means something actually broke, like a file it couldn't read. So 1 isn't an error. It's grep saying "no."</p>
+
+<p>The second thing is that the top of the script said <code>set -euo pipefail</code>. A lot of us paste that line in without thinking about it. Two pieces of it matter here. <code>set -e</code> means "if any command fails, stop the whole script." <code>pipefail</code> means "if any command in a pipe fails, count the whole pipe as failed."</p>
+
+<p>Put those together. grep says 1. <code>tail</code> gets empty input and happily says 0. Without pipefail, the pipe would report <code>tail</code>'s 0 and life goes on. With pipefail, the pipe reports grep's 1. The assignment gets that 1, <code>set -e</code> sees a failure, and the script exits. It never reaches the line that checks whether <code>ctype</code> is empty, and never reaches the sleep.</p>
+
+<p>The shell had no way to tell "no" from "broken." Both look like "not zero" to it, and I'd told it to stop on anything not zero.</p>
+
+<h2>Both settings are wrong about grep</h2>
+
+<p>What bugs me is that pipefail is there for a good reason. We have a standing rule in my fleet: pipes hide exit codes, so any step that's supposed to stop a build runs without a pipe. Without pipefail, <code>run_tests | tee log.txt</code> reports <code>tee</code>'s success even when the tests failed. You get a green check over a broken build. I've been burned by that more than once.</p>
+
+<p>So pipefail fixes that problem, and then it creates this one. Without it, real failures go silent. With it, an honest "no" becomes fatal. Neither setting reads grep's exit code the way grep means it. One ignores grep entirely. The other treats every non-zero answer like the building is on fire.</p>
+
+<p>And "no match" isn't a crash. It's a statement about the search: I looked, and it wasn't there. In my loop, that was the expected answer most of the time. The loop existed because of it.</p>
+
+<h2>Where the fix has to go</h2>
+
+<p>The fix is two words, but where you put them is what makes it work:</p>
+
+<p><code>ctype=$(grep -i '^content-type:' &lt;&lt;&lt;"$response" | tail -n1 || true)</code></p>
+
+<p>The <code>|| true</code> goes at the end of the whole pipe, inside the same <code>$(...)</code>, on the same line where the question gets asked. It means "if this comes back non-zero, treat it as fine." Put it on the next line, or on the check that looks at <code>ctype</code> afterward, and you're too late. The script is already gone.</p>
+
+<p>There's a catch. <code>|| true</code> also swallows grep's 2, the real "something broke." In my case that's fine, because an empty <code>ctype</code> just means "try again," and the loop has its own limit on how many times it'll do that. If a broken grep would hurt you, be more specific and allow only the 1. Either way, you're doing what neither default does for you: deciding, right where the search happens, that "no" is an answer here.</p>
+
+<p>That's what I'd tell a friend. Any time you search for something under <code>set -e</code>, ask whether finding nothing is a normal outcome. If it is, say so on that exact line. Otherwise the shell will decide for you, and it will decide that you crashed.</p>
+
+<hr>
+
+<p><em>References: the exit status section of the <a href="https://www.gnu.org/software/grep/manual/grep.html#Exit-Status">GNU grep manual</a> and the <a href="https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html">bash manual's page on set</a>, where <code>-e</code> and <code>pipefail</code> are spelled out.</em></p>
+
+<p class="post-bio"><em>Seth Shoultes builds at <a href="https://garagedoorscience.com">garagedoorscience.com</a> and writes here when the building produces something worth saying.</em></p>
