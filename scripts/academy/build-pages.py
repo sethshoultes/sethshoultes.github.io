@@ -173,7 +173,7 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
     IMG.mkdir(parents=True, exist_ok=True)
-    for f in IMG.iterdir():  # cover-*.jpg are made by make-covers.py, not fetched: keep them
+    for f in IMG.iterdir():  # cover-*.jpg were made by hand, not fetched: keep them
         if not f.name.startswith("cover-"):
             f.unlink()
     report = {"images": set(), "dropped_third_party": 0, "placeholder_links": 0, "lost_emoji": 0, "empty": [], "lessons": 0}
