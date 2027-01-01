@@ -4,11 +4,6 @@
   ],
   "history": [
     {
-      "voice": "maya-angelou",
-      "slug": "the-catalog-is-the-link-graph",
-      "date": "2026-05-09"
-    },
-    {
       "voice": "rick-rubin",
       "slug": "the-catalog-is-load-bearing",
       "date": "2026-05-10"
@@ -252,6 +247,11 @@
       "voice": "seth",
       "slug": "no-match-is-not-failure",
       "date": "2026-12-29"
+    },
+    {
+      "voice": "seth",
+      "slug": "dev-is-a-label-not-a-boundary",
+      "date": "2027-01-01"
     }
   ]
 }

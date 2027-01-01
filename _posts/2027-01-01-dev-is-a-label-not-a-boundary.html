@@ -1,0 +1,56 @@
+---
+title: "I Moved the Video Tools to Dev Dependencies and the Server Installed Them Anyway"
+subtitle: "Calling a package 'dev only' doesn't keep it off your deploy, because the build installs dev packages too, and the only fence the build respects is a separate folder with its own package list."
+date: 2027-01-01
+related:
+  - slug: the-gate-on-some-of-the-doors
+    note: "The same trap in another place: a fence you can see convinces everyone the job is done, while the thing it was meant to stop walks right past it."
+  - slug: the-merge-reads-none-of-the-pr
+    note: "Another label that looks like protection, a green check this time, that was measuring something other than what I assumed."
+  - slug: how-my-ai-crew-works
+    note: "How briefs get written for the agents, and why a decision the brief leaves out becomes a decision the agent makes for you."
+---
+
+<picture><source srcset="/blog/images/dev-is-a-label-not-a-boundary-featured.webp" type="image/webp"><img src="/blog/images/dev-is-a-label-not-a-boundary-featured.png" alt="A wooden packing crate being carried up the ramp of a small moving cart alongside ordinary household boxes, a blank tag tied to the crate with string, while in the background a separate little tool shed with its own door shut sits apart at the edge of the yard, a hammer and saw visible through its small window, untouched" width="1536" height="1024" class="post-img post-img-lead" /></picture>
+
+<p>One of my background agents made three explainer videos for <a href="https://garagedoorscience.com">garagedoorscience.com</a>. It set up Remotion, a tool that turns code into video, and ElevenLabs for the voiceover, rendered all three on my laptop, and handed them back. The videos were good.</p>
+
+<p>Then I looked at what it had left behind. About 50 MB of new packages were sitting in the site's main package list: Remotion, its bundler, the ElevenLabs SDK, dotenv, and a Google Fonts helper. None of that ever needs to be on the server. The videos get made on my laptop and uploaded as finished files. The live site just plays them.</p>
+
+<p>So I did the thing everybody does. I moved those packages into devDependencies.</p>
+
+<h2>What "dev" actually means</h2>
+
+<p>Quick background if you don't live in JavaScript. Every project has a file called package.json. It's a list of the outside code the project depends on. That list has two sections: dependencies, which the app needs to run, and devDependencies, which you only need while you're working on it. Testing tools, formatters, that kind of thing.</p>
+
+<p>The word "dev" makes it sound like those packages stay on your machine. They don't. When you deploy to Vercel, which is where this site is hosted, the build step installs everything in the list, dev section included. It has to. Plenty of projects need their dev tools to build the site in the first place. Vercel can't tell which of your dev packages are build tools and which are a video studio you only ever open on a laptop.</p>
+
+<p>So every deploy kept downloading all 50 MB of video tooling, just to throw it away unused. I'd moved the crate to a shelf marked "workshop only," and the moving truck took the whole shelf.</p>
+
+<p>That's the rule I took away: <em>a label that describes when you use something is not a boundary.</em> "Dev" is a note to people. The installer doesn't read it as a fence.</p>
+
+<h2>The fence that actually works</h2>
+
+<p>What the installer does respect is a folder. When the build runs, it reads the package.json at the top of the project and installs what's listed there. It doesn't go looking through subfolders for other package lists.</p>
+
+<p>So the fix was to give the video toolchain its own little project. It now lives in its own subfolder, with its own package.json and its own node_modules, which is the folder where installed packages land. When I want to render, I go into that folder and install there. When Vercel builds the site, it installs from the top and never sees any of it.</p>
+
+<p>The main package list went back to what the site actually runs on. The video tools still work exactly the same on my laptop. Nothing about the videos changed. Only where the weight sits.</p>
+
+<h2>Who decided where it went</h2>
+
+<p>Here's the part I keep thinking about. The agent didn't do anything wrong by its own lights. It needed Remotion, so it installed Remotion, and by default that lands in the main package list at the top of the project. That's the path of least resistance, and an agent working alone will take it every time.</p>
+
+<p>My brief said "make three explainer videos." It didn't say where the tools should live. So the agent decided, and it decided the way the defaults decide. Then I made my own default move and reached for a label that felt like a fence but wasn't one.</p>
+
+<p>Two quiet defaults in a row, and the server was hauling around a video studio.</p>
+
+<p>Now, when I send an agent to set up something that's local only, the brief says so, and it says where: put it in its own folder with its own package list, and don't touch the one at the top. That one line saves the cleanup later.</p>
+
+<p>If you take one thing from this: when something should never reach the server, don't mark it, move it. A name is just a note. A separate folder is a wall.</p>
+
+<hr>
+
+<p><em>References: <a href="https://www.remotion.dev">Remotion</a>, the code-to-video tool the agent used, and the finished explainers on <a href="https://garagedoorscience.com">garagedoorscience.com</a>.</em></p>
+
+<p class="post-bio"><em>Seth Shoultes builds at <a href="https://garagedoorscience.com">garagedoorscience.com</a> and writes here when the building produces something worth saying.</em></p>
