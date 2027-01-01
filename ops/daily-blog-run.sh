@@ -3,8 +3,8 @@
 # launchd runs this Tue and Fri at 07:00 local (= 09:00 ET, the old Actions slot;
 # herdos's com.sethshoultes.herdos-daily-blog, herdos#4480). Every word is written by `claude -p` on the signed-in
 # Claude subscription: no Anthropic API key anywhere. The featured image is Higgsfield in the browser first (no key:
-# herdos's verified request to the swu-browser pane), then OPENAI_API_KEY, then OPENROUTER_API_KEY (#347, #349; both
-# from ~/.config/dev-secrets/secrets.env), and RESEND_API_KEY for the failure email.
+# herdos's verified request to the swu-browser pane), then OPENAI_API_KEY (#349; from
+# ~/.config/dev-secrets/secrets.env), and RESEND_API_KEY for the failure email.
 # The idea source is the local ~/brain clone (post-warehouse), not a token.
 #
 # ops/run-from-main.sh runs it from a fresh worktree of origin/main (it never touches a pane's checkout,
@@ -17,10 +17,10 @@ export PATH="/Users/sethshoultes/.local/bin:/usr/local/bin:/opt/homebrew/bin:/us
 mkdir -p "$HOME/Library/Logs"
 cd "$(dirname "$0")/.." || exit 1
 
-# Take only the two keys the job needs from secrets.env. The file also exports a dead
+# Take only the keys the job needs from secrets.env. The file also exports a dead
 # ANTHROPIC_API_KEY that would beat the subscription login, so nothing else is sourced and
 # every ANTHROPIC_* variable is unset before any claude -p call.
-eval "$(bash -c 'set -a; . "$HOME/.config/dev-secrets/secrets.env"; set +a; printf "export OPENAI_API_KEY=%q OPENROUTER_API_KEY=%q RESEND_API_KEY=%q CLOUDFLARE_ANALYTICS_API_TOKEN=%q" "$OPENAI_API_KEY" "$OPENROUTER_API_KEY" "$RESEND_API_KEY" "$CLOUDFLARE_API_TOKEN_PERSONAL"')"
+eval "$(bash -c 'set -a; . "$HOME/.config/dev-secrets/secrets.env"; set +a; printf "export OPENAI_API_KEY=%q RESEND_API_KEY=%q CLOUDFLARE_ANALYTICS_API_TOKEN=%q" "$OPENAI_API_KEY" "$RESEND_API_KEY" "$CLOUDFLARE_API_TOKEN_PERSONAL"')"
 for v in $(env | grep -o '^ANTHROPIC_[A-Z_]*'); do unset "$v"; done
 export BRAIN_DIR="$HOME/brain" NOTIFY_EMAIL="seth@caseproof.com" NOTIFY_FROM="noreply@sethshoultes.com"
 

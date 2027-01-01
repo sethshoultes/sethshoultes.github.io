@@ -5,7 +5,7 @@ One-shot pipeline:
   1. Pick first ready idea from data/post-ideas.md, OR generate one from recent commits when empty.
   2. Pick voice (rotation: prefer voices not used in last len(voices)-1 days).
   3. Draft post with `claude -p` (the signed-in Claude subscription) using the voice persona as system prompt + brief + last 3 posts as tone reference.
-  4. Generate the image prompt, then the image: Higgsfield in the browser (herdos#4480), then OpenAI, then OpenRouter.
+  4. Generate the image prompt, then the image: Higgsfield in the browser (herdos#4480), then OpenAI.
   5. Validate. On fail, write failure report and exit 1.
   6. On pass: stage, commit, push. Mark idea consumed. Update voice rotation.
 
@@ -13,7 +13,7 @@ No Anthropic API key is used anywhere: every word is written by `claude -p`, whi
 Claude CLI signed in on this Mac. Run from launchd by scripts/daily-blog-run.sh.
 
 ENV required:
-  OPENAI_API_KEY and OPENROUTER_API_KEY (featured image only, after Higgsfield: OpenAI, then OpenRouter). Standard library only: no pip packages.
+  OPENAI_API_KEY (featured image only, when Higgsfield gives none). Standard library only: no pip packages.
 ENV optional:
   REPO_ROOT (default: cwd)
   DRY_RUN=1 (write files but skip git commit/push)
@@ -69,9 +69,6 @@ BRAND_RULES = Path(os.environ.get(
     "BRAND_RULES", str(Path.home() / "projects" / "herdos" / "docs" / "brand" / "write-for-a-human.md")))
 SITE_STRATEGY = REPO_ROOT / "llms.txt"  # who Seth helps, the plans and prices, the key pages
 IMAGE_MODEL = "gpt-image-2"  # gpt-image-1 now answers "model does not exist"
-# When OpenAI fails (#347: its credit ran out), the same run makes the image here through OpenRouter.
-# In order; the second only when the first answers with no image (media-3, #349).
-FALLBACK_IMAGE_MODELS = ("google/gemini-nano-banana-2.1", "google/gemini-3.1-flash-image")
 # First of all: Higgsfield's unlimited browser models, asked of the swu-browser pane by herdos's verified daily-blog
 # request (herdos#4480), which waits 12 minutes before this job falls through. Its prompt must pass herdos's narrowing
 # (letters, digits, space and . , ; : ' " ( ) - ! ? & only), so the style suffix below keeps to those.
@@ -585,24 +582,6 @@ def _openai_image(prompt: str, out_path: Path) -> None:
     out_path.write_bytes(base64.b64decode(result["data"][0]["b64_json"]))
 
 
-def _openrouter_image(prompt: str, out_path: Path) -> str:
-    """The same 3:2 frame through OpenRouter's chat endpoint, which returns the image as a data URL. A model that
-    answers with no image hands over to the next one in FALLBACK_IMAGE_MODELS (media-3's design on #349).
-    Returns the model that made it."""
-    for model in FALLBACK_IMAGE_MODELS:
-        result = post_json(
-            "https://openrouter.ai/api/v1/chat/completions", os.environ["OPENROUTER_API_KEY"],
-            {"model": model, "modalities": ["image", "text"], "image_config": {"aspect_ratio": "3:2"},
-             "messages": [{"role": "user", "content": prompt}]},
-            timeout=300)
-        images = (result.get("choices") or [{}])[0].get("message", {}).get("images") or []
-        if images:
-            out_path.write_bytes(base64.b64decode(images[0]["image_url"]["url"].split(",", 1)[1]))
-            return model
-        print(f"[warn] OpenRouter {model} returned no image: {json.dumps(result)[:300]}")
-    raise RuntimeError(f"no image in the reply from {', '.join(FALLBACK_IMAGE_MODELS)}")
-
-
 def _shrink(src: Path, dst: Path) -> None:
     """Higgsfield returns 2496x1664 (6.7 MB); the post needs no more than OpenAI's 1536 wide."""
     subprocess.run(["sips", "-s", "format", "png", "--resampleWidth", str(IMAGE_MAX_WIDTH), str(src), "--out", str(dst)],
@@ -629,8 +608,8 @@ def _higgsfield_image(prompt: str, out_path: Path) -> None:
 
 
 def generate_image(prompt: str, out_path: Path) -> str:
-    """Seth's order (#349): Higgsfield's unlimited models in the browser first, then OpenAI, then OpenRouter. Each
-    failure falls through to the next in the same run. Returns which provider made the image and why the ones before
+    """Seth's order (#349): Higgsfield's unlimited models in the browser first, then OpenAI in the
+    same run; never OpenRouter (Seth, herdos#6332). Returns which provider made the image and why the ones before
     it did not; all failing raises with every reason. The returned string goes into the public publish commit, so it
     keeps only each failure's code (e.g. "exit 3", "HTTP 429 credit_balance_exhausted"); the full reasons stay in the
     local log."""
@@ -648,13 +627,9 @@ def generate_image(prompt: str, out_path: Path) -> str:
         _openai_image(prompt, out_path)
         by = f"OpenAI {IMAGE_MODEL}"
     except Exception as e:
-        print(f"[warn] OpenAI image failed ({e}); trying OpenRouter")
+        print(f"[warn] OpenAI image failed ({e})")
         failed.append(("OpenAI", e))
-        try:
-            by = f"OpenRouter {_openrouter_image(prompt, out_path)}"
-        except Exception as last:
-            failed.append(("OpenRouter", last))
-            raise RuntimeError(" | ".join(f"{name}: {err}" for name, err in failed)) from last
+        raise RuntimeError(" | ".join(f"{name}: {err}" for name, err in failed)) from e
     return f"{by} ({', '.join(f'{name} failed: {code(err)}' for name, err in failed)})"
 
 
@@ -812,7 +787,7 @@ def main() -> int:
     try:
         image_by = generate_image(img_prompt, image_path)
     except Exception as e:
-        report_failure("image-generate", "Image generation failed on OpenAI and the OpenRouter fallback", str(e))
+        report_failure("image-generate", "Image generation failed on Higgsfield and OpenAI", str(e))
         return 1
     print(f"[info] wrote {image_path.name} with {image_by}")
     # A WebP twin keeps the lead image light (the post layout serves it when it exists); best-effort, the PNG still works.

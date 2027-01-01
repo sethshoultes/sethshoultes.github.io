@@ -1,5 +1,5 @@
 // The daily blog's featured image (scripts/daily_blog.py, #347, #349): Higgsfield in the browser first (herdos's
-// verified request script, stubbed here), then OpenAI, then OpenRouter, each failure falling through in the same run.
+// verified request script, stubbed here), then OpenAI in the same run, and nothing after it (herdos#6332).
 // Python runs the real function with urlopen stubbed per host and the herdos request script replaced by a fake.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import base64, importlib.util, io, json, shutil, sys, urllib.error, urllib.reque
 from pathlib import Path
 spec = importlib.util.spec_from_file_location("db", "scripts/daily_blog.py")
 db = importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
-hf_mode, openai_mode, router_mode, out, work = sys.argv[1], sys.argv[2], sys.argv[3], Path(sys.argv[4]), Path(sys.argv[5])
+hf_mode, openai_mode, out, work = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
 calls = []
 # The fake herdos request: records its argv and the prompt file's text, then plays the outcome.
 fake = work / "request.sh"
@@ -29,15 +29,9 @@ def err(req, code, reason, body):
     return urllib.error.HTTPError(req.full_url, code, reason, {}, io.BytesIO(json.dumps(body).encode()))
 def fake_open(req, timeout):
     calls.append({"url": req.full_url, "auth": req.get_header("Authorization"), "body": json.loads(req.data)})
-    if "api.openai.com" in req.full_url:
-        if openai_mode == "credit":
-            raise err(req, 429, "Too Many Requests", {"error": {"code": "credit_balance_exhausted", "type": "insufficient_quota", "message": "No credit"}})
-        return io.BytesIO(json.dumps({"data": [{"b64_json": base64.b64encode(b"OPENAI").decode()}]}).encode())
-    if router_mode == "402":
-        raise err(req, 402, "Payment Required", {"error": {"code": 402, "message": "Insufficient credits"}})
-    first_model = json.loads(req.data)["model"] == db.FALLBACK_IMAGE_MODELS[0]
-    images = [] if router_mode == "empty" or (router_mode == "first-empty" and first_model) else [{"image_url": {"url": "data:image/png;base64," + base64.b64encode(b"ROUTER").decode()}}]
-    return io.BytesIO(json.dumps({"choices": [{"message": {"images": images}}]}).encode())
+    if openai_mode == "credit":
+        raise err(req, 429, "Too Many Requests", {"error": {"code": "credit_balance_exhausted", "type": "insufficient_quota", "message": "No credit"}})
+    return io.BytesIO(json.dumps({"data": [{"b64_json": base64.b64encode(b"OPENAI").decode()}]}).encode())
 urllib.request.urlopen = fake_open
 result = {"calls": calls}
 try:
@@ -52,11 +46,11 @@ result["suffix"] = db.IMAGE_STYLE_SUFFIX
 print(json.dumps(result))
 `;
 
-function run(hfMode, openaiMode = 'ok', routerMode = 'ok') {
+function run(hfMode, openaiMode = 'ok') {
   const dir = mkdtempSync(join(tmpdir(), 'daily-blog-'));
   const out = join(dir, 'featured.png');
   try {
-    const r = spawnSync('python3', ['-I', '-c', DRIVER, hfMode, openaiMode, routerMode, out, dir], {
+    const r = spawnSync('python3', ['-I', '-c', DRIVER, hfMode, openaiMode, out, dir], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH, HOME: process.env.HOME, OPENAI_API_KEY: 'openai-test', OPENROUTER_API_KEY: 'router-test' },
     });
@@ -73,7 +67,7 @@ function run(hfMode, openaiMode = 'ok', routerMode = 'ok') {
 test('Higgsfield first: the herdos request gets the prompt and a safe job id, the image is shrunk, and no API is called', () => {
   const { http, calls, by, error, bytes, hf_args, hf_prompt } = run('ok');
   assert.equal(error, null);
-  assert.equal(http.length, 0, 'neither OpenAI nor OpenRouter is asked');
+  assert.equal(http.length, 0, 'OpenAI is not asked');
   assert.equal(hf_prompt, 'A brass key. STYLE\n');
   assert.match(hf_args[1], /^[A-Za-z0-9-]{1,64}$/, 'the job id fits herdos\'s rule');
   assert.equal(calls.filter((c) => c.shrink).length, 1);
@@ -99,41 +93,12 @@ test('a refused request (exit 2) or a missing herdos script also falls through t
   assert.equal(missing.hf_args, null);
 });
 
-test('Higgsfield, then OpenAI 429 credit_balance_exhausted, falls through to OpenRouter with the same prompt in a 3:2 frame', () => {
+test('Higgsfield and OpenAI both failing names both reasons, asks nobody else, even with an OpenRouter key set, and writes nothing', () => {
   const { http, by, error, bytes } = run('fell', 'credit');
-  assert.equal(error, null);
-  assert.equal(http.length, 2);
-  const [, router] = http;
-  assert.equal(router.url, 'https://openrouter.ai/api/v1/chat/completions');
-  assert.equal(router.auth, 'Bearer router-test');
-  assert.equal(router.body.model, 'google/gemini-nano-banana-2.1');
-  assert.deepEqual(router.body.modalities, ['image', 'text']);
-  assert.deepEqual(router.body.image_config, { aspect_ratio: '3:2' });
-  assert.deepEqual(router.body.messages, [{ role: 'user', content: 'A brass key. STYLE' }]);
-  assert.equal(by, 'OpenRouter google/gemini-nano-banana-2.1 (Higgsfield failed: exit 3, OpenAI failed: HTTP 429 credit_balance_exhausted)');
-  assert.equal(bytes, 'ROUTER', 'the data URL is decoded into the file');
-});
-
-test('all three failing names every provider and reason', () => {
-  const { by, error } = run('fell', 'credit', '402');
   assert.equal(by, null);
+  assert.deepEqual(http.map((c) => c.url), ['https://api.openai.com/v1/images/generations']);
   assert.match(error, /Higgsfield: exit 3: fell through/);
   assert.match(error, /OpenAI: HTTP 429 credit_balance_exhausted/);
-  assert.match(error, /OpenRouter: HTTP 402 402: Insufficient credits/);
-});
-
-test('nano-banana with no image hands over to gemini-3.1-flash-image, and the commit line names it', () => {
-  const { http, by, error, bytes } = run('fell', 'credit', 'first-empty');
-  assert.equal(error, null);
-  assert.deepEqual(http.slice(1).map((c) => c.body.model), ['google/gemini-nano-banana-2.1', 'google/gemini-3.1-flash-image']);
-  assert.equal(by, 'OpenRouter google/gemini-3.1-flash-image (Higgsfield failed: exit 3, OpenAI failed: HTTP 429 credit_balance_exhausted)');
-  assert.equal(bytes, 'ROUTER');
-});
-
-test('no image from either OpenRouter model fails, after exactly those two tries, and writes nothing', () => {
-  const { http, error, bytes } = run('fell', 'credit', 'empty');
-  assert.equal(http.length, 3, 'OpenAI once, then the two OpenRouter models; no third');
-  assert.match(error, /no image in the reply from google\/gemini-nano-banana-2\.1, google\/gemini-3\.1-flash-image/);
   assert.equal(bytes, null);
 });
 
