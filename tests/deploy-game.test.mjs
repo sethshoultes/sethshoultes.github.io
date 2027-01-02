@@ -24,6 +24,14 @@ function checkout(t) {
   writeFileSync(join(work, 'games/dir/index.html'), '<p>a folder</p>\n');
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: work, encoding: 'utf8' }).trim();
   git('init', '-q', '-b', 'main'); git('add', '.'); git('commit', '-qm', 'one');
+  // A folder game with a build step (games/built/): the stand-in npm records its arguments, and its `run build`
+  // writes dist/, as a real build would.
+  mkdirSync(join(work, 'games/built'));
+  writeFileSync(join(work, 'games/built/package.json'), '{ "scripts": { "build": "x" } }\n');
+  writeFileSync(join(work, 'games/built/.gitignore'), 'dist\nnode_modules\n');
+  git('add', '.'); git('commit', '-qm', 'two');
+  writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "npm $@" >> ${JSON.stringify(calls)}\nif [ "$1 $2" = "run build" ]; then mkdir -p dist && echo '<p>built</p>' > dist/index.html && echo 'JFIF' > dist/share.jpg; fi\n`);
+  chmodSync(join(bin, 'npm'), 0o755);
   for (const tool of ['rsync', 'ssh']) {
     writeFileSync(join(bin, tool), `#!/bin/sh\necho "${tool} $@" >> ${JSON.stringify(calls)}\n`);
     chmodSync(join(bin, tool), 0o755);
@@ -72,4 +80,17 @@ test('an uncommitted change elsewhere in the repo does not stop a game\'s deploy
   const c = checkout(t);
   writeFileSync(join(c.work, 'notes.txt'), 'x\n');
   assert.equal(c.run('g', 'games/g.html').status, 0);
+});
+
+test('a folder game with a build step is installed with npm ci, built, and ships its dist/ with version.txt', (t) => {
+  const c = checkout(t);
+  const r = c.run('built', 'games/built');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(readdirSync(join(c.work, 'build/built')).sort(), ['index.html', 'share.jpg', 'version.txt']);
+  assert.equal(readFileSync(join(c.work, 'build/built/index.html'), 'utf8'), '<p>built</p>\n');
+  assert.equal(readFileSync(join(c.work, 'build/built/version.txt'), 'utf8'), `${c.head}\n`);
+  // ci, never install: install may rewrite package-lock.json, and the next deploy would be refused as uncommitted
+  assert.deepEqual(c.sent().slice(0, 3), ['npm ci', 'npm run build', 'rsync -avz --delete build/built/ hetzner-sites:/home/built/htdocs/built.adventurebuildr.com/']);
+  // the build's own output is ignored by git, so a second deploy is not refused
+  assert.equal(c.run('built', 'games/built').status, 0);
 });
