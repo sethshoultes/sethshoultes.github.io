@@ -56,6 +56,14 @@ fi
 REMOTE_HOST="${GAME_DEPLOY_HOST:-hetzner-sites}"
 REMOTE_PATH="${GAME_DEPLOY_PATH:-/home/${SLUG//-/}/htdocs/$SLUG.adventurebuildr.com}"
 
+# The site's /version.txt says which commit is deployed (arcade#421). The build below is made from the working tree,
+# so the stamp is only true when nothing under the game's source is uncommitted: refuse otherwise, before building.
+HEAD_SHA="$(git rev-parse HEAD)"
+if [ -n "$(git status --porcelain -- "$SOURCE" "${SOURCE%.html}.share.jpg")" ]; then
+  echo "deploy-game.sh: uncommitted changes under $SOURCE, so version.txt would not say what ships — commit first" >&2
+  exit 1
+fi
+
 BUILD_DIR="build/$SLUG"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
@@ -87,6 +95,7 @@ if [ ! -f "$BUILD_DIR/index.html" ]; then
   echo "deploy-game.sh: $BUILD_DIR/index.html missing after build — source needs its own index.html, or be a single file" >&2
   exit 1
 fi
+echo "$HEAD_SHA" > "$BUILD_DIR/version.txt"
 
 rsync -avz --delete "$BUILD_DIR/" "$REMOTE_HOST:$REMOTE_PATH/"
 # rsync -a over a root login keeps the Mac's uid (501) on every file; the site
