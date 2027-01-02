@@ -62,6 +62,10 @@ mkdir -p "$BUILD_DIR"
 
 if [ -f "$SOURCE" ]; then
   cp "$SOURCE" "$BUILD_DIR/index.html"
+  # The picture a shared link shows (arcade#421): a one-file game keeps it beside the page as <page>.share.jpg, and
+  # the page names it by its full address as /share.jpg, so it ships with the page.
+  SHARE="${SOURCE%.html}.share.jpg"
+  if [ -f "$SHARE" ]; then cp "$SHARE" "$BUILD_DIR/share.jpg"; fi
 elif [ -d "$SOURCE" ]; then
   if [ -f "$SOURCE/package.json" ] && grep -q '"build"[[:space:]]*:' "$SOURCE/package.json"; then
     ( cd "$SOURCE" && npm install && npm run build )

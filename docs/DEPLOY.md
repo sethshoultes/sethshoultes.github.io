@@ -61,7 +61,10 @@ Build:
 scripts/deploy-game.sh typerunner typing-games/typerunner.html
 ```
 
-produces `build/typerunner/index.html` — the whole servable root, one file.
+produces `build/typerunner/index.html`, and `build/typerunner/share.jpg` from
+`typing-games/typerunner.share.jpg`: the picture a texted link shows
+(arcade#421). A one-file game keeps that picture beside its page as
+`<page>.share.jpg`; the script ships it as `share.jpg` when it is there.
 
 Target: `/home/typerunner/htdocs/typerunner.adventurebuildr.com` (CloudPanel
 layout, given directly for arcade#44 — matches this script's default for
