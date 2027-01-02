@@ -66,6 +66,10 @@ produces `build/typerunner/index.html`, and `build/typerunner/share.jpg` from
 (arcade#421). A one-file game keeps that picture beside its page as
 `<page>.share.jpg`; the script ships it as `share.jpg` when it is there.
 
+Every deploy also writes `version.txt`, the commit it was made from, so each game's
+live `/version.txt` says what is deployed. The script refuses, before it builds,
+when anything under the game's source is uncommitted.
+
 Target: `/home/typerunner/htdocs/typerunner.adventurebuildr.com` (CloudPanel
 layout, given directly for arcade#44 — matches this script's default for
 slug `typerunner`, no override needed).
