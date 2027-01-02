@@ -20,7 +20,7 @@
 #   - source-path is a directory, no build    -> whole tree copied as-is
 #     script in its package.json                 into build/<slug>/ (must
 #                                                 contain its own index.html)
-#   - source-path is a directory with a       -> `npm install && npm run
+#   - source-path is a directory with a       -> `npm ci && npm run
 #     package.json "build" script (e.g.          build` run in source-path,
 #     joust-1980, a Vite app, arcade#47)          then its dist/ is copied
 #                                                 into build/<slug>/
@@ -76,7 +76,9 @@ if [ -f "$SOURCE" ]; then
   if [ -f "$SHARE" ]; then cp "$SHARE" "$BUILD_DIR/share.jpg"; fi
 elif [ -d "$SOURCE" ]; then
   if [ -f "$SOURCE/package.json" ] && grep -q '"build"[[:space:]]*:' "$SOURCE/package.json"; then
-    ( cd "$SOURCE" && npm install && npm run build )
+    # npm ci, not npm install: install may rewrite package-lock.json, which is under $SOURCE, and the check above
+    # would then refuse the next deploy until the file was put back. ci installs exactly what is locked.
+    ( cd "$SOURCE" && npm ci && npm run build )
     DIST_DIR="$SOURCE/dist"
     if [ ! -d "$DIST_DIR" ]; then
       echo "deploy-game.sh: $DIST_DIR missing after npm run build" >&2
